@@ -148,7 +148,7 @@ jobs:
     needs: [test, build, lint, helm, e2e, kind-smoke]
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v4
