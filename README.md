@@ -141,6 +141,10 @@ simulates a destination write that succeeds while the worker loses the
 response, then proves the retry creates no duplicate logical data and the
 final status stays truthful.
 
+Local throughput (20k rows, `scripts/bench-local.sh`): batch 50 → ~394
+rows/s · 500 → ~3,774 · 5000 → ~9,346 — per-batch overhead dominates at small
+sizes (see [benchmarks](docs/development/benchmarks.md)).
+
 ## Guarantees — and non-guarantees
 
 **Made** (for the tested PostgreSQL connector modes):
