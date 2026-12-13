@@ -9,7 +9,7 @@ import (
 )
 
 func TestDestinationContract(t *testing.T) {
-	contracttest.ContractTestDestination(t, func(t *testing.T) contracttest.DestinationFixture {
+	contracttest.ContractTestDestination(t, func(_ *testing.T) contracttest.DestinationFixture {
 		d := NewDestination("merge_upsert", []string{"id"})
 		return contracttest.DestinationFixture{
 			Destination: d,

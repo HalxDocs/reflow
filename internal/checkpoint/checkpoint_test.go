@@ -103,7 +103,7 @@ func TestMemoryConcurrentAdvanceHasOneWinner(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
-		go func(i int) {
+		go func(_ int) {
 			defer wg.Done()
 			if err := m.Advance(ctx, key, Checkpoint{Version: 0, LastCommittedKey: ptr("10")}); err == nil {
 				wins.Add(1)

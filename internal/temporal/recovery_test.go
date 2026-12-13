@@ -39,7 +39,7 @@ func recoveryInput(runID string, batchSize int) BatchInput {
 	}
 }
 
-func recoveryActivities(records []connectors.Record, dest *memoryconn.Destination, ck checkpoint.Store, runID string) *Activities {
+func recoveryActivities(records []connectors.Record, dest *memoryconn.Destination, ck checkpoint.Store, _ string) *Activities {
 	a := &Activities{Checkpoints: ck}
 	a.NewSource = func(_ context.Context, _ ConnectionSnapshot, _ connectors.ReadSpec) (connectors.Source, error) {
 		return memoryconn.NewSource(records, "id", connectors.KeyTypeInteger), nil

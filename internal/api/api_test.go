@@ -493,7 +493,7 @@ func TestRunLifecycleAndSignals(t *testing.T) {
 	if len(tmp.paused) != 1 || len(tmp.resumed) != 1 || len(tmp.cancelled) != 1 {
 		t.Fatalf("signals %+v", tmp)
 	}
-	if !strings_contains(tmp.paused[0], run.TemporalWorkflowID) {
+	if !stringsContains(tmp.paused[0], run.TemporalWorkflowID) {
 		t.Fatalf("pause target %q", tmp.paused[0])
 	}
 
@@ -562,9 +562,9 @@ func TestScrubbedErrorsAndNotFound(t *testing.T) {
 
 	rec = doReq(t, h, "POST", "/v1/connections", map[string]any{"name": "x", "kind": "postgres", "secret_ref": "x"}, nil)
 	body := rec.Body.String()
-	if !strings_contains(body, `"error"`) {
+	if !stringsContains(body, `"error"`) {
 		t.Fatalf("error shape %s", body)
 	}
 }
 
-func strings_contains(s, sub string) bool { return bytes.Contains([]byte(s), []byte(sub)) }
+func stringsContains(s, sub string) bool { return bytes.Contains([]byte(s), []byte(sub)) }
