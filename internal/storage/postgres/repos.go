@@ -36,8 +36,8 @@ func (s *Store) EnsureProject(ctx context.Context, id, name string) error {
 	return err
 }
 
-func scrubbedTrunc(s string, max int) string {
-	return observability.Truncate(observability.Redact(s), max)
+func scrubbedTrunc(s string, limit int) string {
+	return observability.Truncate(observability.Redact(s), limit)
 }
 
 // --- Connections -------------------------------------------------------------

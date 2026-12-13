@@ -93,14 +93,14 @@ func reMatchSensitiveKey(key string) bool {
 }
 
 // Truncate limits error/log sizes; connector payloads must not flood logs.
-func Truncate(s string, max int) string {
-	if max <= 0 {
-		max = 4096
+func Truncate(s string, limit int) string {
+	if limit <= 0 {
+		limit = 4096
 	}
-	if len(s) <= max {
+	if len(s) <= limit {
 		return s
 	}
-	return s[:max] + "...[truncated]"
+	return s[:limit] + "...[truncated]"
 }
 
 // SafeError returns a scrubbed, truncated error string safe for logs/events.

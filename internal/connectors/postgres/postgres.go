@@ -183,9 +183,7 @@ func (s *Source) Plan(ctx context.Context, spec connectors.ReadSpec) (connectors
 			WHERE n.nspname = $1 AND c.relname = $2 AND a.attname = $3
 			  AND i.indisunique AND i.indnkeyatts = 1
 		)`, schema, merged.Table, merged.KeyColumn).Scan(&uniqueOK)
-	if err == nil && !uniqueOK {
-		// Not fatal here; documented requirement. Caller records risk.
-	}
+	// Non-unique ordering key is not fatal here; it is recorded as a plan risk.
 
 	// Estimated count: prefer planner estimate, fall back to exact COUNT on
 	// small tables. Bounded either way.

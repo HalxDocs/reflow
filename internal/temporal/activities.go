@@ -334,7 +334,7 @@ func (a *Activities) setRunStatus(ctx context.Context, runID string, status runs
 	return a.Runs.UpdateRunStatus(ctx, runID, update)
 }
 
-func (a *Activities) addProgress(ctx context.Context, runID string, sourceDelta, destDelta int64, batchCommitted bool, checkpointPosition, batchID string) {
+func (a *Activities) addProgress(ctx context.Context, runID string, sourceDelta, destDelta int64, batchCommitted bool, checkpointPosition, _ string) {
 	if a.Runs == nil {
 		return
 	}

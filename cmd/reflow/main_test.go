@@ -15,8 +15,8 @@ func TestConnectorsKeyType(t *testing.T) {
 		"uuid":    connectors.KeyTypeInteger,
 	}
 	for in, want := range cases {
-		if got := connectors_keyType(in); got != want {
-			t.Fatalf("connectors_keyType(%q) = %q, want %q", in, got, want)
+		if got := connectorsKeyType(in); got != want {
+			t.Fatalf("connectorsKeyType(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

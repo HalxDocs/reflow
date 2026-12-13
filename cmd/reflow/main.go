@@ -252,7 +252,7 @@ DESTINATION_DB_DSN=
 			cfg.Source.Schema = sourceSchema
 			cfg.Source.Table = sourceTable
 			cfg.Source.KeyColumn = keyColumn
-			cfg.Source.KeyType = connectors_keyType(keyType)
+			cfg.Source.KeyType = connectorsKeyType(keyType)
 			cfg.Source.Columns = columns
 			if startKey != "" {
 				cfg.Source.StartKey = &startKey
@@ -485,7 +485,7 @@ DESTINATION_DB_DSN=
 	return root
 }
 
-func connectors_keyType(s string) connectors.KeyType {
+func connectorsKeyType(s string) connectors.KeyType {
 	if s == "text" {
 		return connectors.KeyTypeText
 	}
