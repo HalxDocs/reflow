@@ -220,6 +220,7 @@ func BackfillWorkflow(ctx sdkworkflow.Context, in BackfillInput) (BackfillResult
 				SourceConnection:      in.SourceConnection,
 				DestinationConnection: in.DestinationConnection,
 				BatchSize:             batchSize,
+				HighWaterKey:          partition.HighWaterKey,
 			}
 
 			var br BatchResult
