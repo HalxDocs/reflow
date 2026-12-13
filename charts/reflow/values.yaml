@@ -67,6 +67,20 @@ networkPolicy:
   allowTemporalNamespace: temporal
   allowDatabaseCidr: ""
 
+# Horizontal Pod Autoscaling (requires metrics-server). When enabled, prefer
+# these over api.replicas / worker.replicas (the Deployment value is the
+# initial replica count).
+autoscaling:
+  enabled: false
+  api:
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+  worker:
+    minReplicas: 1
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 80
+
 rollingUpdate:
   maxUnavailable: 0
   maxSurge: 1
