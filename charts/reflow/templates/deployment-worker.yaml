@@ -37,6 +37,8 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: ["ALL"] }
+          ports:
+            - { name: metrics, containerPort: 9090 }
           envFrom:
             - secretRef:
                 name: {{ .Values.secrets.existingSecret | quote }}
