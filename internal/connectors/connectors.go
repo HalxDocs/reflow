@@ -76,6 +76,12 @@ type Plan struct {
 	WriteSemantics   string      `json:"write_semantics"`
 	SelectedRange    string      `json:"selected_range,omitempty"`
 	Risks            []string    `json:"risks,omitempty"`
+	// HighWaterKey, when non-nil, is the maximum source key observed at plan
+	// time. Callers using the high_water_mark consistency model must bound
+	// reads to keys <= HighWaterKey so rows inserted after planning are not
+	// silently included. Nil means no bound was captured (empty source, or a
+	// model that does not use one).
+	HighWaterKey *string `json:"high_water_key,omitempty"`
 }
 
 // Partition identifies a unit of parallelism; v1 uses a single partition.
@@ -98,6 +104,10 @@ type ReadSpec struct {
 	StartKey   *string  `json:"start_key,omitempty"`
 	EndKey     *string  `json:"end_key,omitempty"`
 	BatchSize  int      `json:"batch_size"`
+	// ConsistencyModel is the job's declared consistency model
+	// (immutable_range | high_water_mark | snapshot). Sources that support
+	// high_water_mark capture Plan.HighWaterKey when it is set.
+	ConsistencyModel string `json:"consistency_model,omitempty"`
 }
 
 // WriteSpec describes what to write to a destination.
