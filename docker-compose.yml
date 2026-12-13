@@ -1,6 +1,8 @@
 # Local development quickstart. Production uses Kubernetes + Helm (charts/reflow).
 # Secrets: put real secrets in .env (git-ignored); reference them with
 # secret_ref=env://VAR on connections. Never commit secrets.
+# Host ports are overridable (PG_PORT / TEMPORAL_PORT / API_PORT) so the
+# stack can coexist with a host PostgreSQL or another compose project.
 
 services:
   postgres:
@@ -10,7 +12,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: reflow
     ports:
-      - "5432:5432"
+      - "${PG_PORT:-5432}:5432"
     volumes:
       - reflow-pg-data:/var/lib/postgresql/data
       - ./examples/postgres-to-postgres/sample.sql:/docker-entrypoint-initdb.d/sample.sql:ro
@@ -24,8 +26,8 @@ services:
     image: temporalio/temporal
     command: server start-dev --ip 0.0.0.0
     ports:
-      - "7233:7233"
-      - "8233:8233" # Temporal UI
+      - "${TEMPORAL_PORT:-7233}:7233"
+      - "${TEMPORAL_UI_PORT:-8233}:8233" # Temporal UI
     healthcheck:
       test: ["CMD", "temporal", "operator", "cluster", "health"]
       interval: 5s
@@ -41,7 +43,7 @@ services:
     image: reflow:dev
     command: ["/usr/local/bin/reflow-api"]
     ports:
-      - "8080:8080"
+      - "${API_PORT:-8080}:8080"
     environment:
       REFLOW_ENV: development
       REFLOW_DATABASE_URL: postgres://postgres:postgres@postgres:5432/reflow?sslmode=disable
