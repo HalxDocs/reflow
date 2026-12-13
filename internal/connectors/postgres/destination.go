@@ -354,7 +354,7 @@ func (d *Destination) WriteBatch(ctx context.Context, batch connectors.Batch, id
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return connectors.WriteResult{}, fmt.Errorf("%w: postgres commit reply lost; reconciliation required: %v",
+		return connectors.WriteResult{}, fmt.Errorf("%w: postgres commit reply lost; reconciliation required: %w",
 			connectors.ErrUncertain, err)
 	}
 
@@ -469,11 +469,11 @@ func wrapPgError(err error) error {
 			strings.HasPrefix(pgErr.Code, "40"), // transaction rollback
 			strings.HasPrefix(pgErr.Code, "53"), // insufficient resources
 			strings.HasPrefix(pgErr.Code, "57"): // operator intervention
-			return fmt.Errorf("%w: %v", connectors.ErrRetryable, err)
+			return fmt.Errorf("%w: %w", connectors.ErrRetryable, err)
 		case strings.HasPrefix(pgErr.Code, "22"), // data exception
 			strings.HasPrefix(pgErr.Code, "23"), // integrity constraint violation
 			strings.HasPrefix(pgErr.Code, "42"): // syntax / access rule
-			return fmt.Errorf("%w: %v", connectors.ErrPermanent, err)
+			return fmt.Errorf("%w: %w", connectors.ErrPermanent, err)
 		}
 	}
 	return err
