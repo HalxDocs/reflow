@@ -20,6 +20,7 @@ inline in job or connection config; they are references resolved by the worker.
 | `REFLOW_PROJECT_NAME` | `Default` | bootstrap project name |
 | `REFLOW_ACTOR` | `local-dev` | actor recorded on bootstrap/audit |
 | `REFLOW_AUTO_MIGRATE` | `true` | apply embedded migrations at startup |
+| `REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES` | `10` | max concurrent activity executions per worker (1–1000; 0 = default) |
 | `REFLOW_SECRET_FILE_ROOTS` | — | comma-separated roots allowed for `file://` secrets |
 
 Production validation also requires `sslmode=require` or stronger in
