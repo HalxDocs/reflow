@@ -160,8 +160,11 @@ final status stays truthful.
 
 - **No generic exactly-once.** At-least-once delivery is the baseline; safety
   comes from connector-level idempotency + reconciliation.
-- No protection against source rows changing mid-run — pick a
-  `consistency_model`: `immutable_range`, `snapshot`, or `high_water_mark`.
+- Source mutation mid-run is bounded by your `consistency_model` choice:
+  `high_water_mark` is **enforced** (reads are capped at the max key captured
+  at plan time, so later inserts are excluded from the run);
+  `immutable_range` assumes a stable range; `snapshot` is rejected
+  explicitly in v1 rather than silently ignored.
 - No arbitrary schema evolution and no raw SQL proxy: identifiers are
   validated and quoted, values are parameterized.
 - `replace_partition` is implemented for PostgreSQL only (the memory test
