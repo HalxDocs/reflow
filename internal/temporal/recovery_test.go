@@ -83,7 +83,7 @@ func TestCriticalUncertaintyNoDuplicateLogicalData(t *testing.T) {
 		t.Fatal("expected injected lost-response error")
 	}
 	// Destination DID commit. Checkpoint did NOT advance (kill before step 6).
-	if cur, _ := ck.Load(ctx, checkpoint.CheckpointKey{JobID: "job-1", RunID: runID, PartitionID: PartitionDefault, KeyType: checkpoint.KeyTypeInteger}); cur.LastCommittedKey != nil {
+	if cur, _ := ck.Load(ctx, checkpoint.Key{JobID: "job-1", RunID: runID, PartitionID: PartitionDefault, KeyType: checkpoint.KeyTypeInteger}); cur.LastCommittedKey != nil {
 		t.Fatalf("checkpoint advanced without confirmed response: %+v", cur)
 	}
 	recon, _ := dest.Reconcile(ctx, firstBatchID)
@@ -114,7 +114,7 @@ func TestCriticalUncertaintyNoDuplicateLogicalData(t *testing.T) {
 		t.Fatalf("duplicate or missing logical data: unique=%d want=%d (appended=%d)", got, n, dest.AppendedCount())
 	}
 
-	final, err := ck.Load(ctx, checkpoint.CheckpointKey{JobID: "job-1", RunID: runID, PartitionID: PartitionDefault, KeyType: checkpoint.KeyTypeInteger})
+	final, err := ck.Load(ctx, checkpoint.Key{JobID: "job-1", RunID: runID, PartitionID: PartitionDefault, KeyType: checkpoint.KeyTypeInteger})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func TestCheckpointAdvancesOnlyAfterConfirmedDestination(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected failure before commit")
 	}
-	cur, _ := ck.Load(context.Background(), checkpoint.CheckpointKey{JobID: "job-1", RunID: "run-order", PartitionID: PartitionDefault, KeyType: checkpoint.KeyTypeInteger})
+	cur, _ := ck.Load(context.Background(), checkpoint.Key{JobID: "job-1", RunID: "run-order", PartitionID: PartitionDefault, KeyType: checkpoint.KeyTypeInteger})
 	if cur.LastCommittedKey != nil {
 		t.Fatalf("checkpoint advanced without confirmed destination: %+v", cur)
 	}
@@ -206,7 +206,7 @@ func TestCheckpointAdvancesOnlyAfterConfirmedDestination(t *testing.T) {
 	if _, err := a.ReadTransformWrite(context.Background(), in); err != nil {
 		t.Fatal(err)
 	}
-	cur, _ = ck.Load(context.Background(), checkpoint.CheckpointKey{JobID: "job-1", RunID: "run-order", PartitionID: PartitionDefault, KeyType: checkpoint.KeyTypeInteger})
+	cur, _ = ck.Load(context.Background(), checkpoint.Key{JobID: "job-1", RunID: "run-order", PartitionID: PartitionDefault, KeyType: checkpoint.KeyTypeInteger})
 	if cur.LastCommittedKey == nil {
 		t.Fatal("checkpoint not advanced after confirmed write")
 	}

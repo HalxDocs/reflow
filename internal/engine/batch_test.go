@@ -172,7 +172,7 @@ func TestCheckAdvanceMonotonic(t *testing.T) {
 
 func TestMemoryCheckpointStore(t *testing.T) {
 	store := checkpoint.NewMemory()
-	key := checkpoint.CheckpointKey{JobID: "j", RunID: "r", PartitionID: "p", KeyType: checkpoint.KeyTypeInteger}
+	key := checkpoint.Key{JobID: "j", RunID: "r", PartitionID: "p", KeyType: checkpoint.KeyTypeInteger}
 
 	cur, _ := store.Load(t.Context(), key)
 	if cur.Version != 0 || cur.Status != checkpoint.StatusPending {
@@ -206,7 +206,7 @@ func TestMemoryCheckpointStore(t *testing.T) {
 
 func TestMemoryCheckpointConcurrent(t *testing.T) {
 	store := checkpoint.NewMemory()
-	key := checkpoint.CheckpointKey{JobID: "j", RunID: "r", PartitionID: "p", KeyType: checkpoint.KeyTypeInteger}
+	key := checkpoint.Key{JobID: "j", RunID: "r", PartitionID: "p", KeyType: checkpoint.KeyTypeInteger}
 
 	// Two workers race to advance version 0 -> one wins.
 	cur, _ := store.Load(t.Context(), key)

@@ -24,8 +24,8 @@ const (
 // Checkpoint aliases connectors.Checkpoint.
 type Checkpoint = connectors.Checkpoint
 
-// CheckpointKey aliases connectors.CheckpointKey.
-type CheckpointKey = connectors.CheckpointKey
+// Key aliases connectors.CheckpointKey.
+type Key = connectors.CheckpointKey
 
 // Store aliases connectors.CheckpointStore.
 type Store = connectors.CheckpointStore
@@ -102,7 +102,7 @@ func CheckAdvance(cur Checkpoint, next Checkpoint, keyType KeyType) error {
 	return nil
 }
 
-func checkpointID(key CheckpointKey) string {
+func checkpointID(key Key) string {
 	return key.JobID + "\x00" + key.RunID + "\x00" + key.PartitionID
 }
 
@@ -119,7 +119,7 @@ func NewMemory() *Memory {
 
 // Load returns the checkpoint for key, or a fresh pending checkpoint at
 // version 0 when none exists.
-func (m *Memory) Load(_ context.Context, key CheckpointKey) (Checkpoint, error) {
+func (m *Memory) Load(_ context.Context, key Key) (Checkpoint, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if cp, ok := m.data[checkpointID(key)]; ok {
@@ -135,7 +135,7 @@ func (m *Memory) Load(_ context.Context, key CheckpointKey) (Checkpoint, error) 
 }
 
 // Advance applies next. next.Version must equal the currently stored version.
-func (m *Memory) Advance(_ context.Context, key CheckpointKey, next Checkpoint) error {
+func (m *Memory) Advance(_ context.Context, key Key, next Checkpoint) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	id := checkpointID(key)

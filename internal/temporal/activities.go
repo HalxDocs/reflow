@@ -451,7 +451,7 @@ func (a *Activities) ReadTransformWrite(ctx context.Context, in BatchInput) (Bat
 
 	heartbeat(ctx, "start", in.BatchSeq)
 
-	ckptKey := checkpoint.CheckpointKey{JobID: in.JobID, RunID: in.RunID, PartitionID: partitionID, KeyType: keyType}
+	ckptKey := checkpoint.Key{JobID: in.JobID, RunID: in.RunID, PartitionID: partitionID, KeyType: keyType}
 	var cur checkpoint.Checkpoint
 	if a.Checkpoints != nil {
 		cur, _ = a.Checkpoints.Load(ctx, ckptKey)

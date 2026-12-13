@@ -23,7 +23,7 @@ type CheckpointStore struct {
 func NewCheckpointStore(pool *pgxpool.Pool) *CheckpointStore { return &CheckpointStore{pool: pool} }
 
 // Load returns checkpoint for key, or fresh pending checkpoint at version 0.
-func (s *CheckpointStore) Load(ctx context.Context, key checkpoint.CheckpointKey) (checkpoint.Checkpoint, error) {
+func (s *CheckpointStore) Load(ctx context.Context, key checkpoint.Key) (checkpoint.Checkpoint, error) {
 	row := s.pool.QueryRow(ctx, `
 		SELECT job_id, run_id, partition_id, last_committed_key, batch_id, version, status, updated_at
 		FROM checkpoints WHERE run_id=$1 AND partition_id=$2`, key.RunID, key.PartitionID)
@@ -60,7 +60,7 @@ func scanCheckpoint(row pgx.Row) (checkpoint.Checkpoint, error) {
 // Advance applies next after a confirmed destination outcome. The transaction
 // re-checks version + monotonicity under SELECT FOR UPDATE; progress never
 // moves backwards; version conflicts are rejected.
-func (s *CheckpointStore) Advance(ctx context.Context, key checkpoint.CheckpointKey, next checkpoint.Checkpoint) error {
+func (s *CheckpointStore) Advance(ctx context.Context, key checkpoint.Key, next checkpoint.Checkpoint) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("checkpoint advance: begin: %w", err)

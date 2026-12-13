@@ -53,7 +53,7 @@ func TestCheckAdvanceVersionAndMonotonicity(t *testing.T) {
 
 func TestMemoryLoadStartsPending(t *testing.T) {
 	m := NewMemory()
-	key := CheckpointKey{JobID: "j", RunID: "r", PartitionID: "p", KeyType: KeyTypeInteger}
+	key := Key{JobID: "j", RunID: "r", PartitionID: "p", KeyType: KeyTypeInteger}
 	cp, err := m.Load(context.Background(), key)
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestMemoryLoadStartsPending(t *testing.T) {
 func TestMemoryAdvanceIsMonotonicAndVersioned(t *testing.T) {
 	ctx := context.Background()
 	m := NewMemory()
-	key := CheckpointKey{JobID: "j", RunID: "r", PartitionID: "p", KeyType: KeyTypeInteger}
+	key := Key{JobID: "j", RunID: "r", PartitionID: "p", KeyType: KeyTypeInteger}
 
 	if err := m.Advance(ctx, key, Checkpoint{Version: 0, LastCommittedKey: ptr("50")}); err != nil {
 		t.Fatal(err)
@@ -97,7 +97,7 @@ func TestMemoryAdvanceIsMonotonicAndVersioned(t *testing.T) {
 func TestMemoryConcurrentAdvanceHasOneWinner(t *testing.T) {
 	ctx := context.Background()
 	m := NewMemory()
-	key := CheckpointKey{JobID: "j", RunID: "r", PartitionID: "p", KeyType: KeyTypeInteger}
+	key := Key{JobID: "j", RunID: "r", PartitionID: "p", KeyType: KeyTypeInteger}
 
 	var wins atomic.Int32
 	var wg sync.WaitGroup

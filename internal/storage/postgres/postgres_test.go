@@ -293,7 +293,7 @@ func TestCheckpointStoreAdvanceMonotonicAndVersion(t *testing.T) {
 	seedRun(t, s, projectID, runID)
 
 	cs := NewCheckpointStore(s.pool)
-	key := checkpoint.CheckpointKey{JobID: "j", RunID: runID, PartitionID: "partition-0", KeyType: checkpoint.KeyTypeInteger}
+	key := checkpoint.Key{JobID: "j", RunID: runID, PartitionID: "partition-0", KeyType: checkpoint.KeyTypeInteger}
 
 	cur, err := cs.Load(t.Context(), key)
 	if err != nil {
@@ -342,7 +342,7 @@ func TestCheckpointStoreConcurrentAdvance(t *testing.T) {
 	seedRun(t, s, projectID, runID)
 
 	cs := NewCheckpointStore(s.pool)
-	key := checkpoint.CheckpointKey{JobID: "j", RunID: runID, PartitionID: "partition-0", KeyType: checkpoint.KeyTypeInteger}
+	key := checkpoint.Key{JobID: "j", RunID: runID, PartitionID: "partition-0", KeyType: checkpoint.KeyTypeInteger}
 
 	k1, k2 := "1", "2"
 	errCh := make(chan error, 2)
