@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"regexp"
 	"strings"
 	"sync"
@@ -191,6 +192,22 @@ func sanitizeMetricName(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// Handler returns an HTTP handler serving the registry in Prometheus
+// exposition format at /metrics and a trivial /healthz. Used by the worker
+// process, which otherwise has no HTTP surface for scrapers.
+func Handler(reg *Registry) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		_, _ = io.WriteString(w, reg.RenderPrometheus())
+	})
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"ok":true}`)
+	})
+	return mux
 }
 
 // RenderPrometheus emits metrics in Prometheus exposition format.
