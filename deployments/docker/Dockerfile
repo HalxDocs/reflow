@@ -23,7 +23,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/reflow-worker ./cmd/reflow-worker
 
 # --- runtime --------------------------------------------------------------------
-FROM alpine:3.20 AS runtime
+FROM alpine:3.25 AS runtime
 
 # Non-root; read-only-friendly. CA certs for TLS to PostgreSQL / secret managers.
 # Numeric UID: kubelet cannot verify runAsNonRoot against a named image user.
