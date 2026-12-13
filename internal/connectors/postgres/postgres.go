@@ -74,6 +74,9 @@ func (s *Source) mergedSpec(spec connectors.ReadSpec) connectors.ReadSpec {
 	if spec.ConsistencyModel != "" {
 		out.ConsistencyModel = spec.ConsistencyModel
 	}
+	if spec.HighWaterKey != nil {
+		out.HighWaterKey = spec.HighWaterKey
+	}
 	if out.KeyType == "" {
 		out.KeyType = connectors.KeyTypeInteger
 	}
@@ -386,6 +389,11 @@ func (s *Source) ReadBatch(ctx context.Context, cursor connectors.Cursor, limit 
 	}
 	if spec.EndKey != nil {
 		if err := addKeyBound("<", *spec.EndKey); err != nil {
+			return connectors.Batch{}, err
+		}
+	}
+	if spec.HighWaterKey != nil {
+		if err := addKeyBound("<=", *spec.HighWaterKey); err != nil {
 			return connectors.Batch{}, err
 		}
 	}
