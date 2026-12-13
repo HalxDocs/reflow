@@ -24,6 +24,7 @@ Start here. For the canonical status of what is verified versus planned, read
 
 ## Operations
 
+- [Deployment](operations/deployment.md) — Helm installs, values, Kind smoke.
 - [Configuration](operations/configuration.md) — environment variables and
   `secret_ref`.
 - [Runbooks](operations/runbooks.md) — pause, resume, cancel, investigate a run.
@@ -33,6 +34,7 @@ Start here. For the canonical status of what is verified versus planned, read
 
 - [Local development](development/local-development.md) — run everything locally.
 - [Testing](development/testing.md) — test layers and the release gate.
+- [Benchmarks](development/benchmarks.md) — local throughput methodology and results.
 - [Coding standards](development/coding-standards.md).
 
 ## Security and releases
