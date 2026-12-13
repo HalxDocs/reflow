@@ -140,12 +140,12 @@ func (s *Server) wrap(next http.HandlerFunc) http.HandlerFunc { return next }
 
 func (s *Server) recoverer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
+		defer func(ctx context.Context) {
 			if rec := recover(); rec != nil {
-				s.logger.Error("panic recovered", "request_id", auth.RequestID(r.Context()), "panic", fmt.Sprint(rec))
+				s.logger.Error("panic recovered", "request_id", auth.RequestID(ctx), "panic", fmt.Sprint(rec))
 				writeError(w, r, http.StatusInternalServerError, "internal", "internal error")
 			}
-		}()
+		}(r.Context())
 		next.ServeHTTP(w, r)
 	})
 }

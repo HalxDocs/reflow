@@ -449,7 +449,7 @@ func (s *Server) planJob(w http.ResponseWriter, r *http.Request, idOrName string
 		writeJSON(w, 200, report)
 		return
 	}
-	defer func() { _ = source.Close(r.Context()) }()
+	defer func(ctx context.Context) { _ = source.Close(ctx) }(r.Context())
 	p, err := source.Plan(r.Context(), spec)
 	if err != nil {
 		report.Errors = append(report.Errors, observability.SafeError(err))
