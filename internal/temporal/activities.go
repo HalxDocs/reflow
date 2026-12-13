@@ -400,7 +400,7 @@ func (a *Activities) PlanPartitions(ctx context.Context, in BackfillInput) ([]Pa
 	if p, err := src.Plan(ctx, spec); err == nil && len(p.Partitions) > 0 {
 		var out []Partition
 		for _, part := range p.Partitions {
-			out = append(out, Partition{ID: part.ID, Key: part.Key})
+			out = append(out, Partition{ID: part.ID, Key: part.Key, HighWaterKey: p.HighWaterKey})
 		}
 		return out, nil
 	}
@@ -449,6 +449,9 @@ func (a *Activities) ReadTransformWrite(ctx context.Context, in BatchInput) (Bat
 	}
 
 	spec := ReadSpecFromConfig(in.ConfigSnapshot, in.SourceConnection)
+	if in.HighWaterKey != nil {
+		spec.HighWaterKey = in.HighWaterKey
+	}
 	src, err := a.source(ctx, in.SourceConnection, spec)
 	if err != nil {
 		return BatchResult{}, classifiedErr(err, "source connection failed")
