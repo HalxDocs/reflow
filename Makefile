@@ -4,7 +4,7 @@ MODULE  := github.com/HalxDocs/reflow
 VERSION ?= dev
 
 .PHONY: all build test test-race test-postgres test-temporal test-integration vet lint fmt \
-        check clean migrate run-api run-worker run-cli dev docs tidy e2e-postgres
+        check clean migrate run-api run-worker run-cli dev docs tidy e2e-postgres e2e-compose smoke-kind
 
 all: build
 
@@ -84,3 +84,11 @@ docs:
 # Expects PostgreSQL (PGPORT, default 5432) and Temporal (localhost:7233).
 e2e-postgres:
 	bash scripts/e2e-postgres.sh
+
+# Full-stack docker compose test (builds image, boots every service).
+e2e-compose:
+	bash scripts/e2e-compose.sh
+
+# Kind + Helm smoke test (needs kind, kubectl, helm; creates a cluster).
+smoke-kind:
+	bash scripts/smoke-kind.sh
