@@ -150,3 +150,27 @@ func TestWorkerConcurrencyEnvAndValidation(t *testing.T) {
 		t.Fatalf("valid concurrency rejected: %v", err)
 	}
 }
+
+func TestMetricsAddrEnvAndValidation(t *testing.T) {
+	t.Setenv("REFLOW_METRICS_ADDR", ":9100")
+	if cfg := Load(); cfg.MetricsAddr != ":9100" {
+		t.Fatalf("metrics addr = %q, want :9100", cfg.MetricsAddr)
+	}
+	t.Setenv("REFLOW_METRICS_ADDR", "not-a-hostport")
+	cfg := Load()
+	if cfg.MetricsAddr != "not-a-hostport" {
+		t.Fatalf("metrics addr = %q", cfg.MetricsAddr)
+	}
+	base := Config{ProjectID: "default", Env: "development", DatabaseURL: "postgres://u:p@h/db?sslmode=disable", MetricsAddr: "not-a-hostport", WorkerMaxConcurrentActivities: 10}
+	if err := base.Validate(); err == nil {
+		t.Fatal("malformed metrics addr must fail validation")
+	}
+	base.MetricsAddr = ":9090"
+	if err := base.Validate(); err != nil {
+		t.Fatalf("valid metrics addr rejected: %v", err)
+	}
+	base.MetricsAddr = "" // disabled is allowed
+	if err := base.Validate(); err != nil {
+		t.Fatalf("empty metrics addr (disabled) rejected: %v", err)
+	}
+}
