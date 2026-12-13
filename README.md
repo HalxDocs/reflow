@@ -17,13 +17,16 @@ Bounded batches · durable checkpoints · idempotent writes · truthful status
 
 </div>
 
-> **Status: early development. Not production-ready.** The core correctness
-> layer — deterministic batch IDs, keyset pagination, checkpointed recovery,
-> idempotent replay, fail-closed reconciliation — is implemented and verified
-> against live PostgreSQL 16 + Temporal (see [verification](#verified-behavior)
-> below). The Helm chart is now smoke-tested on a real Kind cluster (CI job
-> `kind-smoke`); Argo CD / Kargo promotion remains scaffolded, not yet
-> cluster-verified end-to-end.
+> **Status: early development — production-pilot ready, not yet
+> production-proven at scale.** The core correctness layer — deterministic
+> batch IDs, keyset pagination, checkpointed recovery, idempotent replay,
+> fail-closed reconciliation — is implemented and verified against live
+> PostgreSQL 16 + Temporal (see [verification](#verified-behavior) below).
+> The Helm chart is smoke-tested on a real Kind cluster (CI job
+> `kind-smoke`), Prometheus/Grafana monitoring and control-plane
+> backup/restore drills are included, and CI gates every push. Still
+> ahead: Argo CD/Kargo promotion on a real cluster, load-verified
+> autoscaling, and a multi-partition execution engine.
 > [docs/build-log.md](docs/build-log.md) states exactly what is and is not proven.
 
 ## The problem
@@ -131,9 +134,12 @@ rows:
 Reproducible checks:
 
 ```bash
-make test-race        # full suite under the race detector
-make test-postgres    # + live PostgreSQL integration tests (TEST_POSTGRES_DSN)
-make e2e-postgres     # scripted end-to-end incl. worker kill/restart
+make test-race          # full suite under the race detector
+make test-postgres      # + live PostgreSQL integration tests (TEST_POSTGRES_DSN)
+make e2e-postgres       # scripted end-to-end incl. worker kill/restart
+make e2e-compose        # full stack as containers
+make verify-monitoring  # Prometheus scrape + alert rules + Grafana, live
+make smoke-kind         # Helm chart on a Kind cluster
 ```
 
 Release-gate fault injection (`TestCriticalUncertaintyNoDuplicateLogicalData`)
@@ -204,18 +210,37 @@ and the reusable contract suites in `internal/connectors/contracttest`.
 ## Deployment
 
 - **Local:** Docker Compose + `make dev` (see Quickstart).
-- **Kubernetes:** Helm chart in `charts/reflow` (scaffold — renders and lints,
-  not yet cluster-applied); separate API/worker Deployments, probes, PDBs,
-  external secrets, Temporal + databases external by default.
-- **Releases:** immutable image digests via CI; Argo CD reconciles, Kargo
+- **Kubernetes:** Helm chart in `charts/reflow` — installs and completes
+  backfills on a real Kind cluster in CI (`kind-smoke`); separate API/worker
+  Deployments, probes, PDBs, NetworkPolicy + HPA templates, external
+  secrets, Temporal + databases external by default.
+  See [deployment guide](docs/operations/deployment.md).
+- **Releases:** immutable image digests (`ghcr.io/halxdocs/reflow`) published
+  by CI on `v*` tags with provenance/SBOM; Argo CD reconciles, Kargo
   promotes dev → staging → production. Promoting a *software release* is
   never the same operation as promoting a *data backfill*.
 
+## Monitoring & backup
+
+- **Prometheus/Grafana:** both processes expose `/metrics` (worker on
+  `REFLOW_METRICS_ADDR`, default `:9090` — batch/record counters live there).
+  Compose overlay + Helm `ServiceMonitor`/`PrometheusRule` ship five alert
+  rules (target down, batches failing, retry storms, run failures incl.
+  `needs-reconciliation`, stalled runs). Verify live:
+  `make verify-monitoring`. Details: [monitoring](docs/operations/monitoring.md).
+- **Backup/restore:** `scripts/backup.sh` dumps the control plane (and
+  optionally the destination) to checksummed plain-SQL archives;
+  `scripts/restore.sh` recreates a database from them. Drill verified:
+  restored DB boots and reads prior runs at their checkpoints.
+  Details: [backup & restore](docs/operations/backup-restore.md).
+
 ## Project status
 
-The correctness core is verified end-to-end locally. Still open: cluster
-verification of Helm/Argo CD/Kargo, GitHub-runner CI execution record, image
-signing/SBOM, OpenTelemetry exporters, DynamoDB/Dagster connectors, web UI,
+The correctness core is verified end-to-end locally, on a Kind cluster, and
+in CI (all jobs green, including the release publish). Still open: Argo
+CD/Kargo promotion on a real cluster, load-verified autoscaling, image
+signing (provenance/SBOM are generated), OpenTelemetry exporters,
+DynamoDB/Dagster connectors, web UI,
 multi-tenant RBAC/SSO. Details and honest evidence boundaries are in the
 [build log](docs/build-log.md) and [release checklist](docs/release-checklist.md).
 
