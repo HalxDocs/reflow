@@ -122,3 +122,27 @@ func TestSafeSummaryDoesNotLeakSecrets(t *testing.T) {
 		t.Fatalf("summary flags: %+v", got)
 	}
 }
+
+func TestWorkerConcurrencyEnvAndValidation(t *testing.T) {
+	t.Setenv("REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES", "25")
+	if cfg := Load(); cfg.WorkerMaxConcurrentActivities != 25 {
+		t.Fatalf("concurrency = %d, want 25", cfg.WorkerMaxConcurrentActivities)
+	}
+	t.Setenv("REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES", "not-a-number")
+	if cfg := Load(); cfg.WorkerMaxConcurrentActivities != 10 {
+		t.Fatalf("bad env must fall back to default 10, got %d", cfg.WorkerMaxConcurrentActivities)
+	}
+	base := Config{ProjectID: "default", Env: "development", DatabaseURL: "postgres://u:p@h/db?sslmode=disable"}
+	for _, bad := range []int{0, -1, 1001} {
+		cfg := base
+		cfg.WorkerMaxConcurrentActivities = bad
+		if err := cfg.Validate(); err == nil {
+			t.Fatalf("concurrency %d must fail validation", bad)
+		}
+	}
+	cfg := base
+	cfg.WorkerMaxConcurrentActivities = 10
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("valid concurrency rejected: %v", err)
+	}
+}
