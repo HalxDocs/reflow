@@ -60,8 +60,8 @@ Requirements:
 Use the shared suites:
 
 ```go
-contracttest.ContractTestSource(t, func(t *testing.T) contracttest.SourceFixture { ... })
-contracttest.ContractTestDestination(t, func(t *testing.T) contracttest.DestinationFixture { ... })
+contracttest.RunSourceContract(t, func(t *testing.T) contracttest.SourceFixture { ... })
+contracttest.RunDestinationContract(t, func(t *testing.T) contracttest.DestinationFixture { ... })
 ```
 
 The destination suite checks unknown-batch reconciliation, write visibility,
