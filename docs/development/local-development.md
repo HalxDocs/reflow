@@ -1,6 +1,6 @@
 # Local development
 
-Everything needed runs locally: Go, Docker (PostgreSQL 16 + Temporal dev
+Everything needed runs locally: Go 1.27, Docker (PostgreSQL 16 + Temporal dev
 server), `psql`, and `python3` (only for the e2e script's JSON assertions).
 No cloud account is required.
 
@@ -58,7 +58,14 @@ make test-race                                   # with the race detector
 TEST_POSTGRES_DSN='postgres://postgres:postgres@localhost:5432/reflow?sslmode=disable' \
   make test-postgres                             # live PostgreSQL tests
 make e2e-postgres                                # scripted end-to-end + recovery
+make e2e-compose                                 # full stack in containers
+make smoke-kind                                  # Helm chart on Kind (needs kind/kubectl/helm)
 ```
+
+The Kind smoke (`scripts/smoke-kind.sh`) creates a throwaway cluster, loads
+the locally built image, installs the chart against in-cluster PostgreSQL +
+Temporal (`examples/kind/`), runs a backfill through the public API, and
+asserts the destination — the same flow runs in CI as the `kind-smoke` job.
 
 Environment-gated tests skip cleanly when `TEST_POSTGRES_DSN` is unset; CI sets
 it against a service container.
