@@ -78,6 +78,10 @@ type BackfillResult struct {
 type Partition struct {
 	ID  string `json:"id"`
 	Key string `json:"key,omitempty"`
+	// HighWaterKey bounds reads for the high_water_mark consistency model.
+	// Captured once at plan time and threaded through every batch activity
+	// so the bound cannot drift between batches.
+	HighWaterKey *string `json:"high_water_key,omitempty"`
 }
 
 // BatchInput is one ReadTransformWrite activity call.
@@ -94,6 +98,10 @@ type BatchInput struct {
 	DestinationConnection ConnectionSnapshot `json:"destination_connection"`
 
 	BatchSize int `json:"batch_size"`
+
+	// HighWaterKey is the inclusive read bound captured at plan time for the
+	// high_water_mark consistency model (nil for other models).
+	HighWaterKey *string `json:"high_water_key,omitempty"`
 }
 
 // BatchResult reports one committed (or empty) batch.
