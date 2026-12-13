@@ -50,6 +50,9 @@ spec:
             - { name: REFLOW_TEMPORAL_TASK_QUEUE, value: {{ .Values.config.temporalTaskQueue | quote }} }
             - { name: REFLOW_AUTO_MIGRATE, value: {{ .Values.config.autoMigrate | quote }} }
             - { name: REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES, value: {{ .Values.worker.maxConcurrentActivities | quote }} }
+            {{- range $k, $v := .Values.worker.extraEnv }}
+            - { name: {{ $k | quote }}, value: {{ $v | quote }} }
+            {{- end }}
             {{- if .Values.database.urlSecretRef }}
             - name: REFLOW_DATABASE_URL
               valueFrom:
