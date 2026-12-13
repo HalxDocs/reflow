@@ -84,6 +84,11 @@ func Classify(err error) string {
 	if errors.As(err, &perm) || errors.Is(err, connectors.ErrPermanent) {
 		return "permanent"
 	}
+	// Unsupported operations can never succeed on retry; they are
+	// configuration errors, not uncertain outcomes.
+	if errors.Is(err, connectors.ErrUnsupported) {
+		return "permanent"
+	}
 	var retry RetryableError
 	if errors.As(err, &retry) || errors.Is(err, connectors.ErrRetryable) {
 		return "retryable"
