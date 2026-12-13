@@ -122,10 +122,11 @@ jobs:
       - uses: azure/setup-helm@v4
       - name: install kind + kubectl
         run: |
-          curl -fsSL -o /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-amd64
-          chmod +x /usr/local/bin/kind
-          curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
-          chmod +x /usr/local/bin/kubectl
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/kind" https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-amd64
+          chmod +x "$HOME/.local/bin/kind"
+          curl -fsSL -o "$HOME/.local/bin/kubectl" "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+          chmod +x "$HOME/.local/bin/kubectl"
       - name: kind cluster + helm install + backfill
         run: bash scripts/smoke-kind.sh
 
