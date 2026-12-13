@@ -243,3 +243,61 @@ func TestStartEndBounds(t *testing.T) {
 		t.Fatalf("range %v..%v", ids[0], ids[len(ids)-1])
 	}
 }
+
+func TestPlanHighWaterKeyInteger(t *testing.T) {
+	pool := testPool(t)
+	table := randName("reflow_test_hw")
+	if _, err := pool.Exec(t.Context(), `CREATE TABLE `+QuoteIdent(table)+` (id BIGINT PRIMARY KEY, name TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = pool.Exec(t.Context(), `DROP TABLE `+QuoteIdent(table)) })
+	for i := 1; i <= 50; i++ {
+		if _, err := pool.Exec(t.Context(), `INSERT INTO `+QuoteIdent(table)+` (id, name) VALUES ($1,$2)`, i, "x"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	src := NewSourceFromPool(pool, connectors.ReadSpec{
+		Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeInteger,
+		ConsistencyModel: "high_water_mark",
+	})
+	plan, err := src.Plan(t.Context(), connectors.ReadSpec{
+		Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeInteger,
+		ConsistencyModel: "high_water_mark",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.ConsistencyModel != "high_water_mark" {
+		t.Fatalf("plan model = %q", plan.ConsistencyModel)
+	}
+	if plan.HighWaterKey == nil || *plan.HighWaterKey != "50" {
+		t.Fatalf("high water = %q, want 50", *plan.HighWaterKey)
+	}
+
+	// Start bound narrows the captured high-water range but max stays 50;
+	// immutable_range captures no bound.
+	start := "40"
+	plan2, err := src.Plan(t.Context(), connectors.ReadSpec{
+		Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeInteger,
+		ConsistencyModel: "high_water_mark", StartKey: &start,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan2.HighWaterKey == nil || *plan2.HighWaterKey != "50" {
+		t.Fatalf("bounded high water = %q, want 50", *plan2.HighWaterKey)
+	}
+	plan3, err := src.Plan(t.Context(), connectors.ReadSpec{
+		Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeInteger,
+		ConsistencyModel: "immutable_range",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan3.HighWaterKey != nil {
+		t.Fatalf("immutable plan must not capture a bound, got %q", *plan3.HighWaterKey)
+	}
+	if plan3.ConsistencyModel != "immutable_range" {
+		t.Fatalf("default model = %q", plan3.ConsistencyModel)
+	}
+}
