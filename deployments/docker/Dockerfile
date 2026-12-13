@@ -38,7 +38,9 @@ ENV REFLOW_LOG_FORMAT=json REFLOW_LOG_LEVEL=info
 
 EXPOSE 8080
 
-ENTRYPOINT ["/usr/local/bin/reflow-api"]
-# Override command in Kubernetes / Compose:
+# Default to the API; override with `command:` (Compose) or `command:` (K8s):
 #   command: ["/usr/local/bin/reflow-worker"]
 #   command: ["/usr/local/bin/reflow", ...]
+# NOTE: do not use ENTRYPOINT here — Compose appends `command` as arguments
+# to the entrypoint, which would silently run the API in worker containers.
+CMD ["/usr/local/bin/reflow-api"]
