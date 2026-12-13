@@ -5,6 +5,18 @@ minor versions may include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- Prometheus monitoring stack: worker `/metrics` endpoint
+  (`REFLOW_METRICS_ADDR`), Compose overlay with Prometheus + Grafana,
+  five alert rules, Helm ServiceMonitor/PrometheusRule templates, and
+  `make verify-monitoring` live verification.
+- Control-plane backup/restore scripts (`scripts/backup.sh`,
+  `scripts/restore.sh`) with a verified restore drill; monitoring and
+  backup-restore operations guides.
+- Helm: worker Service for metrics scraping; `extraEnv` for api/worker.
+- CI: Kind smoke job gating releases, Dependabot, docs link checker,
+  GitHub Release creation on tags.
+
 ## [0.1.0] - 2026-12-13
 
 First public release. See [release notes](docs/releases/v0.1.0.md) for
