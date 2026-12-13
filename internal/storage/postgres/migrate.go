@@ -23,7 +23,9 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	if _, err := pool.Exec(ctx, `SELECT pg_advisory_lock(727271)`); err != nil {
 		return fmt.Errorf("migrate: advisory lock: %w", err)
 	}
-	defer func() { _, _ = pool.Exec(context.Background(), `SELECT pg_advisory_unlock(727271)`) }()
+	defer func(ctx context.Context) {
+		_, _ = pool.Exec(ctx, `SELECT pg_advisory_unlock(727271)`)
+	}(context.WithoutCancel(ctx))
 
 	if _, err := pool.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version    TEXT PRIMARY KEY,

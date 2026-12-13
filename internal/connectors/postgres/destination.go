@@ -298,7 +298,7 @@ func (d *Destination) WriteBatch(ctx context.Context, batch connectors.Batch, id
 	if err != nil {
 		return connectors.WriteResult{}, wrapPgError(fmt.Errorf("postgres destination: begin: %w", err))
 	}
-	defer func() { _ = tx.Rollback(context.Background()) }()
+	defer func(ctx context.Context) { _ = tx.Rollback(ctx) }(context.WithoutCancel(ctx))
 
 	if _, err := tx.Exec(ctx, fmt.Sprintf(
 		"CREATE TEMP TABLE %s (LIKE %s) ON COMMIT DROP", QuoteIdent(staging), target)); err != nil {
@@ -339,7 +339,7 @@ func (d *Destination) WriteBatch(ctx context.Context, batch connectors.Batch, id
 		(batch_id, run_id, partition_id, source_count, destination_count, status)
 		VALUES ($1, $2, $3, $4, $5, 'committed')`,
 		batchID, batch.RunID, batch.PartitionID, len(batch.Records), len(batch.Records)); err != nil {
-		_ = tx.Rollback(context.Background())
+		_ = tx.Rollback(context.WithoutCancel(ctx))
 		// A concurrent worker may have committed the same batch.
 		if recon, rerr := d.Reconcile(ctx, batchID); rerr == nil && recon.Committed {
 			return connectors.WriteResult{
