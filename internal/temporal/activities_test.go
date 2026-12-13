@@ -224,3 +224,42 @@ func TestConnSnapshotToJobs(t *testing.T) {
 		t.Fatalf("snapshot = %+v", out)
 	}
 }
+
+func TestReadSpecCarriesConsistencyModel(t *testing.T) {
+	cfg := jobs.JobConfig{
+		ConsistencyModel: jobs.ConsistencyHighWaterMark,
+		Source:           jobs.SourceConfig{Table: "t"},
+	}
+	spec := ReadSpecFromConfig(cfg, ConnectionSnapshot{})
+	if spec.ConsistencyModel != jobs.ConsistencyHighWaterMark {
+		t.Fatalf("model = %q", spec.ConsistencyModel)
+	}
+}
+
+func TestValidateEndpointsRejectsSnapshot(t *testing.T) {
+	called := false
+	a := &Activities{}
+	a.NewSource = func(_ context.Context, _ ConnectionSnapshot, _ connectors.ReadSpec) (connectors.Source, error) {
+		called = true
+		return nil, nil
+	}
+	cfg := jobs.DefaultJobConfig()
+	cfg.ConsistencyModel = jobs.ConsistencySnapshot
+	err := a.ValidateEndpoints(context.Background(), BackfillInput{
+		RunID: "r1", ConfigSnapshot: cfg,
+		SourceConnection:      ConnectionSnapshot{ID: "s", Kind: "memory"},
+		DestinationConnection: ConnectionSnapshot{ID: "d", Kind: "memory"},
+	})
+	if err == nil {
+		t.Fatal("snapshot model must be rejected")
+	}
+	// Application errors carry the cause in details; the message surfaces the
+	// classification. Assert permanent + the unsupported-model message.
+	if !strings.Contains(err.Error(), "unsupported consistency model") ||
+		!strings.Contains(err.Error(), "Permanent") {
+		t.Fatalf("err = %v, want permanent unsupported-model rejection", err)
+	}
+	if called {
+		t.Fatal("source factory must not be called for a rejected model")
+	}
+}
