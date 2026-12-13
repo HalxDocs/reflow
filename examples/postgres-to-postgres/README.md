@@ -49,6 +49,13 @@ Or run the scripted version (including the kill/restart recovery check):
 make e2e-postgres
 ```
 
+## Consistency models
+
+Add `--consistency-model high_water_mark` to exclude rows inserted after
+planning from the run (the bound is captured at plan time and enforced on
+every batch read). `immutable_range` (default) assumes a stable range;
+`snapshot` is rejected explicitly in v1.
+
 ## Variations
 
 - **Append mode:** use `--destination-table customers_append
