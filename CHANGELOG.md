@@ -6,6 +6,16 @@ minor versions may include breaking changes.
 ## [Unreleased]
 
 ### Added
+- Enforced `high_water_mark` consistency: `Plan` captures the max key and
+  every batch read is bounded by it, so rows inserted after planning are
+  excluded from the run. `snapshot` consistency is rejected explicitly.
+- Full-stack verification scripts: `scripts/e2e-compose.sh` (all services
+  as containers) and `scripts/smoke-kind.sh` (Helm chart on a real Kind
+  cluster), both wired into CI; `scripts/bench-local.sh` throughput
+  benchmark with recorded results.
+- Helm: NetworkPolicy and HPA templates; `worker.maxConcurrentActivities`
+  wired to `REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES`.
+- GitHub issue/PR templates.
 - GitHub-ready README with badges, architecture diagram, and real terminal
   screenshots of the backfill, race-test, and worker-recovery runs
   (`docs/assets/`).
@@ -33,6 +43,19 @@ minor versions may include breaking changes.
   the PostgreSQL destination.
 
 ### Fixed
+- Docker image: default binary now via `CMD` instead of `ENTRYPOINT`, so
+  Compose/K8s `command:` overrides run the intended binary (worker
+  containers previously started the API); numeric UID 10001 so chart
+  `runAsNonRoot` verifies in Kubernetes.
+- Compose host ports are overridable (`PG_PORT`, `TEMPORAL_PORT`,
+  `TEMPORAL_UI_PORT`, `API_PORT`).
+- Memory source now honors start/end key bounds (it silently ignored them).
+- `ErrUnsupported` is classified permanent: retrying cannot fix it.
+- CI: workflow YAML parse error fixed (quoted `${{ }}` expressions);
+  repository recreated in SHA-1 object format (GitHub Actions cannot fetch
+  SHA-256 repos); `govulncheck` findings fixed via Go 1.27.5 and
+  `golang.org/x/net` v0.64.0; golangci-lint migrated to v2 (35 findings
+  fixed). CI runs green, including the Kind smoke job.
 - Final reconciliation is fail-closed: `completed` requires destination proof;
   otherwise the run is `needs-reconciliation`.
 - PostgreSQL destination pins one session per batch so temp tables, `COPY`,
