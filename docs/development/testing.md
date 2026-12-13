@@ -25,6 +25,9 @@ make test-temporal   # Temporal testsuite; local server e2e separate
 make vet
 make lint            # golangci-lint if installed
 make e2e-postgres    # scripted live smoke + worker kill/restart recovery
+make e2e-compose     # full stack as containers (docker compose)
+make smoke-kind      # Helm chart on a Kind cluster (needs kind/kubectl/helm)
+bash scripts/bench-local.sh  # local throughput benchmark
 ```
 
 Live PostgreSQL: `TEST_POSTGRES_DSN=postgres://...` enables both the source
@@ -49,7 +52,8 @@ migration + backward-compatible workflow checks; ops diagnosis from CLI/API.
 ## Connector contract test suite
 
 `docs/connectors/connector-contracts.md`. Run
-`contracttest.ContractTestDestination(t, newFixture)`.
+`contracttest.RunDestinationContract(t, newFixture)` (and
+`contracttest.RunSourceContract` for sources).
 `memory` always runs; PostgreSQL runs when `TEST_POSTGRES_DSN` is set.
 
 ## What we verified in this environment
