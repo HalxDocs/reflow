@@ -25,6 +25,8 @@ Start here. For the canonical status of what is verified versus planned, read
 ## Operations
 
 - [Deployment](operations/deployment.md) — Helm installs, values, Kind smoke.
+- [Monitoring](operations/monitoring.md) — Prometheus/Grafana/alerts.
+- [Backup and restore](operations/backup-restore.md) — control-plane drills.
 - [Configuration](operations/configuration.md) — environment variables and
   `secret_ref`.
 - [Runbooks](operations/runbooks.md) — pause, resume, cancel, investigate a run.
