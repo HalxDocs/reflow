@@ -263,7 +263,10 @@ func DefaultSourceFactory(sec secrets.Resolver) SourceFactory {
 			}
 			return postgresconn.OpenSource(ctx, dsn, spec)
 		case jobs.ConnectionKindMemory:
-			return memoryconn.NewSource(nil, spec.KeyColumn, spec.KeyType), nil
+			src := memoryconn.NewSource(nil, spec.KeyColumn, spec.KeyType).
+				WithBounds(spec.StartKey, spec.EndKey)
+			src.HighWaterKey = spec.HighWaterKey
+			return src, nil
 		default:
 			return nil, sdktemporal.NewNonRetryableApplicationError(
 				fmt.Sprintf("unsupported source kind %q (v1: postgres)", conn.Kind), ErrTypeUnsupported, nil)
@@ -364,6 +367,17 @@ func (a *Activities) addProgress(ctx context.Context, runID string, sourceDelta,
 
 // ValidateEndpoints checks source readability + destination permissions/schema.
 func (a *Activities) ValidateEndpoints(ctx context.Context, in BackfillInput) error {
+	// Snapshot consistency would require holding one repeatable-read source
+	// transaction for the whole run; no v1 source supports it. Reject
+	// explicitly here (defense in depth: sources also reject it in Plan) so
+	// the declared model is never silently ignored.
+	if in.ConfigSnapshot.ConsistencyModel == jobs.ConsistencySnapshot {
+		return permanent(fmt.Errorf(
+			"%w: consistency_model %q is not supported in v1; use %q or %q",
+			connectors.ErrUnsupported, jobs.ConsistencySnapshot,
+			jobs.ConsistencyImmutableRange, jobs.ConsistencyHighWaterMark),
+			"unsupported consistency model")
+	}
 	spec := ReadSpecFromConfig(in.ConfigSnapshot, in.SourceConnection)
 	src, err := a.source(ctx, in.SourceConnection, spec)
 	if err != nil {
