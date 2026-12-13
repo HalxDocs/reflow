@@ -47,7 +47,7 @@ key / range label).
    staging table + `COPY` + `INSERT ... ON CONFLICT`; transactional
    `_reflow_batch_log`. `replace_partition` deletes the partition values in
    staging before inserting, atomically with the batch marker.
-7. **Consistency model** (enforced, not just declared):
+   **Consistency model** (enforced, not just declared):
    `high_water_mark` captures `max(key)` at plan time; the bound threads
    through every batch activity as an inclusive `HighWaterKey`, so rows
    inserted after planning are excluded from the run. `immutable_range`
