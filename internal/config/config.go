@@ -5,6 +5,7 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -37,6 +38,10 @@ type Config struct {
 	// in the worker process (Temporal MaxConcurrentActivityExecutionSize).
 	WorkerMaxConcurrentActivities int `json:"worker_max_concurrent_activities"`
 
+	// MetricsAddr is the worker's Prometheus scrape listen address
+	// (e.g. ":9090"). Empty disables the worker metrics endpoint.
+	MetricsAddr string `json:"metrics_addr"`
+
 	SecretFileRoots []string `json:"secret_file_roots"`
 }
 
@@ -63,6 +68,8 @@ func Load() Config {
 		AutoMigrate: boolEnv("REFLOW_AUTO_MIGRATE", true),
 
 		WorkerMaxConcurrentActivities: intEnv("REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES", 10),
+
+		MetricsAddr: envOr("REFLOW_METRICS_ADDR", ":9090"),
 
 		SecretFileRoots: splitList(os.Getenv("REFLOW_SECRET_FILE_ROOTS")),
 	}
@@ -136,6 +143,11 @@ func (c Config) Validate() error {
 	if c.WorkerMaxConcurrentActivities < 0 || c.WorkerMaxConcurrentActivities > 1000 {
 		errs = append(errs, "REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES must be between 0 (unset) and 1000")
 	}
+	if c.MetricsAddr != "" {
+		if _, _, err := net.SplitHostPort(c.MetricsAddr); err != nil {
+			errs = append(errs, fmt.Sprintf("REFLOW_METRICS_ADDR %q is not host:port: %v", c.MetricsAddr, err))
+		}
+	}
 	if c.Env == "production" {
 		if c.APIToken == "" {
 			errs = append(errs, "REFLOW_API_TOKEN is required in production")
@@ -162,6 +174,7 @@ func (c Config) SafeSummary() map[string]any {
 		"project_id":                       c.ProjectID,
 		"auto_migrate":                     c.AutoMigrate,
 		"worker_max_concurrent_activities": c.WorkerMaxConcurrentActivities,
+		"metrics_addr":                     c.MetricsAddr,
 		"database_configured":              c.DatabaseURL != "",
 		"api_token_configured":             c.APIToken != "",
 	})
