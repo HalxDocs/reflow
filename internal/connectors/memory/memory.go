@@ -21,6 +21,18 @@ type Source struct {
 	Records   []connectors.Record
 	KeyColumn string
 	KeyType   connectors.KeyType
+	// StartKey / EndKey optionally bound the readable range, mirroring the
+	// PostgreSQL source: only keys k with start < k < end (when set) are
+	// returned. Set via WithBounds or directly before use.
+	StartKey *string
+	EndKey   *string
+}
+
+// WithBounds returns the source with its readable range restricted.
+func (s *Source) WithBounds(start, end *string) *Source {
+	s.StartKey = start
+	s.EndKey = end
+	return s
 }
 
 // NewSource returns a source over records ordered by key column.
@@ -67,6 +79,18 @@ func (s *Source) ReadBatch(_ context.Context, cursor connectors.Cursor, limit in
 	var out []connectors.Record
 	for _, rec := range s.Records {
 		key := fmt.Sprint(rec[s.KeyColumn])
+		if s.StartKey != nil {
+			cmp, err := checkpoint.CompareKeys(key, *s.StartKey, s.KeyType)
+			if err != nil || cmp <= 0 {
+				continue
+			}
+		}
+		if s.EndKey != nil {
+			cmp, err := checkpoint.CompareKeys(key, *s.EndKey, s.KeyType)
+			if err != nil || cmp >= 0 {
+				continue
+			}
+		}
 		if cursor.Valid {
 			cmp, err := checkpoint.CompareKeys(key, cursor.Key, s.KeyType)
 			if err != nil || cmp <= 0 {
