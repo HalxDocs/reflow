@@ -7,7 +7,7 @@
 Bounded batches · durable checkpoints · idempotent writes · truthful status
 
 [![CI](https://github.com/HalxDocs/reflow/actions/workflows/ci.yml/badge.svg)](https://github.com/HalxDocs/reflow/actions/workflows/ci.yml)
-[![Go 1.26](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](https://go.dev)
+[![Go 1.27](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](https://go.dev)
 [![License: MIT](https://img.shields.io/github/license/HalxDocs/reflow)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/HalxDocs/reflow)](https://github.com/HalxDocs/reflow/commits)
 
@@ -21,7 +21,9 @@ Bounded batches · durable checkpoints · idempotent writes · truthful status
 > layer — deterministic batch IDs, keyset pagination, checkpointed recovery,
 > idempotent replay, fail-closed reconciliation — is implemented and verified
 > against live PostgreSQL 16 + Temporal (see [verification](#verified-behavior)
-> below). Cluster/GitOps deployment is scaffolded but not yet cluster-verified.
+> below). The Helm chart is now smoke-tested on a real Kind cluster (CI job
+> `kind-smoke`); Argo CD / Kargo promotion remains scaffolded, not yet
+> cluster-verified end-to-end.
 > [docs/build-log.md](docs/build-log.md) states exactly what is and is not proven.
 
 ## The problem
