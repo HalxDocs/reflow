@@ -163,7 +163,8 @@ jobs:
           context: .
           file: deployments/docker/Dockerfile
           push: true
-          tags: "ghcr.io/HalxDocs/reflow:${{ github.ref_name }}"
+          # GHCR repository names must be lowercase; the owner login is not.
+          tags: "ghcr.io/halxdocs/reflow:${{ github.ref_name }}"
           provenance: true
           sbom: true
           build-args: |
