@@ -170,10 +170,11 @@ list; connector + contributing; runbooks; testing; ADRs; architecture; API
   per-connector / per-destination caps + backpressure scaffolded + documented;
   no multi-worker lease takeover tested live; `partitions.lease_*` reserved;
   source concurrent mutation depends on `consistency_model`, not prevented.
-- **Consistency:** v1 keyset requires repeatable ordered keyspace; no
-  snapshot transaction across all batches in PostgreSQL source; high-water +
-  CDC + immutable-range documented; source concurrent insert/update/delete
-  testing beyond keyset insert test.
+- **Consistency:** `high_water_mark` is **enforced** — `Plan` captures the
+  max key and every batch read is bounded by it (proven by live test:
+  rows inserted after planning are excluded). `immutable_range` remains an
+  operator-attested assumption. `snapshot` is rejected explicitly in v1
+  (no single-transaction-across-the-run source). CDC is not implemented.
 - **PostgreSQL connection pooling** per batch opened + closed; not
   throughput-tuned. Destination pins one session per batch because the temp
   table, `COPY`, transaction, and marker are session-scoped.
@@ -182,19 +183,23 @@ list; connector + contributing; runbooks; testing; ADRs; architecture; API
 - **Observability:** structured logs + scrub + metric counters + `/metrics`
   + event/audit; **no OpenTelemetry exporter**; no trace backend; no
   dashboards; no alert wiring (runbooks document).
-- **Scaling:** no KEDA / HPA wiring verified; no multi-region; no tenant
-  isolation.
+- **Scaling:** HPA + NetworkPolicy Helm templates exist and render, but
+  autoscaling *behavior* under load is not verified; no KEDA; no
+  multi-region; no tenant isolation. Partitions are processed sequentially.
 - **Workflow versioning** documented; no patch test run with active workflows;
   no migration guide test.
-- **K8s/Argo CD/Kargo** scaffolds not rendered/applied end-to-end (Helm chart
-  itself rendered + linted); **production secrets** not wired (existing
-  secrets / external secrets documented); **PDB / network policy / resource
-  tuning** scaffold only.
+- **K8s/Argo CD/Kargo:** the Helm chart is installed and exercised on a real
+  Kind cluster (`scripts/smoke-kind.sh`, CI job `kind-smoke`: pods roll out,
+  a backfill completes in-cluster). Cloud/Argo CD/Kargo promotion itself is
+  still scaffold-only; **production secrets** wiring (external-secrets
+  operator) is documented, not exercised against a real secret backend.
 - **Security:** no pen test; no external audit; `RejectPlaintextSecrets`
   heuristics + `ValidateSecretRef` schemes; no envelope encryption key
   management; no key rotation test.
-- **CI** authored; not executed on GitHub runners; image scan not run; no
-  `golangci-lint` binary in this env (would run in CI).
+- **CI** executes on GitHub runners (test+race+govulncheck, lint built from
+  source, image build, Helm lint/render, scripted e2e, Kind smoke) and is a
+  required gate for tagged image publication. Image *publishing* to a
+  registry happens only on `v*` tags via the release job.
 - **Full production readiness** intentionally **not** claimed. Required
   release gate + cluster + security + scale + recovery against representative
   infrastructure first.
