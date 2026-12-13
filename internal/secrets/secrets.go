@@ -55,7 +55,7 @@ func (r EnvFileResolver) Resolve(_ context.Context, ref string) (string, error) 
 		path := rest
 		// file:///abs/path -> rest="/abs/path"; file://rel -> rest="rel"
 		if strings.HasPrefix(rest, "/") {
-			path = rest
+			// absolute path: use as-is
 		} else if strings.HasPrefix(rest, "./") || strings.HasPrefix(rest, "../") {
 			return "", fmt.Errorf("file secret reference must be absolute or rooted; got %q", redactRef(ref))
 		} else {

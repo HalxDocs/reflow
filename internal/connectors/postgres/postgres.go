@@ -349,7 +349,7 @@ func (s *Source) ReadBatch(ctx context.Context, cursor connectors.Cursor, limit 
 	keyQ := QuoteIdent(spec.KeyColumn)
 	tbl := tableName(schema, spec.Table)
 
-	cols := keyQ
+	var cols string
 	selectExtra := map[string]bool{spec.KeyColumn: true}
 	if len(spec.Columns) == 0 {
 		cols = "*"
