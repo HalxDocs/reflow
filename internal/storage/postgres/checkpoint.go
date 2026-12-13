@@ -105,6 +105,14 @@ func (s *CheckpointStore) Advance(ctx context.Context, key checkpoint.Key, next 
 			INSERT INTO checkpoints (run_id, partition_id, job_id, last_committed_key, batch_id, version, status, updated_at)
 			VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
 			key.RunID, key.PartitionID, jobID, next.LastCommittedKey, next.BatchID, newVersion, status, time.Now().UTC())
+		if err != nil && isUniqueViolation(err) {
+			// SELECT ... FOR UPDATE locks nothing when the row does not exist
+			// yet, so two concurrent first-advances can both reach INSERT.
+			// The loser of that race has lost the version CAS: report a
+			// version conflict (caller re-reads and retries from the new
+			// checkpoint) instead of leaking a raw PK violation.
+			return fmt.Errorf("%w: concurrent advance created the checkpoint row", connectors.ErrVersionConflict)
+		}
 	} else {
 		var res pgconn.CommandTag
 		res, err = tx.Exec(ctx, `
@@ -122,6 +130,13 @@ func (s *CheckpointStore) Advance(ctx context.Context, key checkpoint.Key, next 
 		return fmt.Errorf("checkpoint advance: commit: %w", err)
 	}
 	return nil
+}
+
+// isUniqueViolation reports whether err is a PostgreSQL unique-violation
+// (SQLSTATE 23505).
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 // Compile-time check.
