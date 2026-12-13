@@ -33,6 +33,10 @@ type Config struct {
 
 	AutoMigrate bool `json:"auto_migrate"`
 
+	// WorkerMaxConcurrentActivities bounds concurrent activity executions
+	// in the worker process (Temporal MaxConcurrentActivityExecutionSize).
+	WorkerMaxConcurrentActivities int `json:"worker_max_concurrent_activities"`
+
 	SecretFileRoots []string `json:"secret_file_roots"`
 }
 
@@ -58,6 +62,8 @@ func Load() Config {
 
 		AutoMigrate: boolEnv("REFLOW_AUTO_MIGRATE", true),
 
+		WorkerMaxConcurrentActivities: intEnv("REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES", 10),
+
 		SecretFileRoots: splitList(os.Getenv("REFLOW_SECRET_FILE_ROOTS")),
 	}
 }
@@ -76,6 +82,18 @@ func firstEnv(keys ...string) string {
 		}
 	}
 	return ""
+}
+
+func intEnv(key string, def int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return def
+	}
+	return n
 }
 
 func boolEnv(key string, def bool) bool {
@@ -112,6 +130,9 @@ func (c Config) Validate() error {
 	if c.ProjectID == "" {
 		errs = append(errs, "REFLOW_PROJECT_ID must not be empty")
 	}
+	if c.WorkerMaxConcurrentActivities < 1 || c.WorkerMaxConcurrentActivities > 1000 {
+		errs = append(errs, "REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES must be between 1 and 1000")
+	}
 	if c.Env == "production" {
 		if c.APIToken == "" {
 			errs = append(errs, "REFLOW_API_TOKEN is required in production")
@@ -129,15 +150,16 @@ func (c Config) Validate() error {
 // SafeSummary returns loggable non-secret configuration.
 func (c Config) SafeSummary() map[string]any {
 	return observability.Scrub(map[string]any{
-		"env":                  c.Env,
-		"log_level":            c.LogLevel,
-		"temporal_host_port":   c.TemporalHostPort,
-		"temporal_namespace":   c.TemporalNamespace,
-		"temporal_task_queue":  c.TemporalTaskQueue,
-		"api_addr":             c.APIAddr,
-		"project_id":           c.ProjectID,
-		"auto_migrate":         c.AutoMigrate,
-		"database_configured":  c.DatabaseURL != "",
-		"api_token_configured": c.APIToken != "",
+		"env":                              c.Env,
+		"log_level":                        c.LogLevel,
+		"temporal_host_port":               c.TemporalHostPort,
+		"temporal_namespace":               c.TemporalNamespace,
+		"temporal_task_queue":              c.TemporalTaskQueue,
+		"api_addr":                         c.APIAddr,
+		"project_id":                       c.ProjectID,
+		"auto_migrate":                     c.AutoMigrate,
+		"worker_max_concurrent_activities": c.WorkerMaxConcurrentActivities,
+		"database_configured":              c.DatabaseURL != "",
+		"api_token_configured":             c.APIToken != "",
 	})
 }
