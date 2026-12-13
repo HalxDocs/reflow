@@ -2,6 +2,7 @@ package memory
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/HalxDocs/reflow/internal/connectors"
@@ -118,5 +119,73 @@ func TestDestinationReplacePartitionIsExplicitlyUnsupported(t *testing.T) {
 	_, err := d.WriteBatch(t.Context(), b, "b1")
 	if !errors.Is(err, connectors.ErrUnsupported) {
 		t.Fatalf("err = %v, want ErrUnsupported", err)
+	}
+}
+
+func TestSourceBoundsExclusiveStartEnd(t *testing.T) {
+	start, end := "10", "15"
+	src := NewSource(intRecs(20), "id", connectors.KeyTypeInteger).WithBounds(&start, &end)
+	b, err := src.ReadBatch(t.Context(), connectors.Cursor{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Records) != 4 {
+		t.Fatalf("bounded records = %d, want 4 (11..14)", len(b.Records))
+	}
+	if fmt.Sprint(b.Records[0]["id"]) != "11" || fmt.Sprint(b.Records[3]["id"]) != "14" {
+		t.Fatalf("range = %v..%v", b.Records[0]["id"], b.Records[3]["id"])
+	}
+}
+
+func TestSourceHighWaterBoundInclusive(t *testing.T) {
+	hw := "12"
+	src := NewSource(intRecs(20), "id", connectors.KeyTypeInteger)
+	src.HighWaterKey = &hw
+	b, err := src.ReadBatch(t.Context(), connectors.Cursor{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Records) != 12 {
+		t.Fatalf("records = %d, want 12 (<=12 inclusive)", len(b.Records))
+	}
+}
+
+func TestSourcePlanHighWaterAndSnapshot(t *testing.T) {
+	src := NewSource(intRecs(20), "id", connectors.KeyTypeInteger)
+	plan, err := src.Plan(t.Context(), connectors.ReadSpec{
+		KeyColumn: "id", KeyType: connectors.KeyTypeInteger, ConsistencyModel: "high_water_mark",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.ConsistencyModel != "high_water_mark" || plan.HighWaterKey == nil || *plan.HighWaterKey != "20" {
+		t.Fatalf("plan = %+v hw=%v", plan.ConsistencyModel, plan.HighWaterKey)
+	}
+	// Start bound: high-water is still the max in range.
+	start := "15"
+	plan, err = src.Plan(t.Context(), connectors.ReadSpec{
+		KeyColumn: "id", KeyType: connectors.KeyTypeInteger, ConsistencyModel: "high_water_mark", StartKey: &start,
+	})
+	if err != nil || plan.HighWaterKey == nil || *plan.HighWaterKey != "20" {
+		t.Fatalf("bounded plan hw=%v err=%v", plan.HighWaterKey, err)
+	}
+	// Immutable captures nothing.
+	plan, err = src.Plan(t.Context(), connectors.ReadSpec{KeyColumn: "id", KeyType: connectors.KeyTypeInteger})
+	if err != nil || plan.HighWaterKey != nil || plan.ConsistencyModel != "immutable_range" {
+		t.Fatalf("immutable plan = %+v err=%v", plan, err)
+	}
+	// Snapshot is rejected, not silently ignored.
+	if _, err := src.Plan(t.Context(), connectors.ReadSpec{
+		KeyColumn: "id", KeyType: connectors.KeyTypeInteger, ConsistencyModel: "snapshot",
+	}); !errors.Is(err, connectors.ErrUnsupported) {
+		t.Fatalf("snapshot err = %v, want ErrUnsupported", err)
+	}
+	// Empty source: no bound.
+	empty := NewSource(nil, "id", connectors.KeyTypeInteger)
+	plan, err = empty.Plan(t.Context(), connectors.ReadSpec{
+		KeyColumn: "id", KeyType: connectors.KeyTypeInteger, ConsistencyModel: "high_water_mark",
+	})
+	if err != nil || plan.HighWaterKey != nil {
+		t.Fatalf("empty plan hw=%v err=%v", plan.HighWaterKey, err)
 	}
 }
