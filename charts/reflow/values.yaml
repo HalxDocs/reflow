@@ -69,6 +69,16 @@ networkPolicy:
   allowTemporalNamespace: temporal
   allowDatabaseCidr: ""
 
+# Prometheus Operator integration: ServiceMonitor (api :8080/metrics,
+# worker :9090/metrics) + PrometheusRule alert rules.
+monitoring:
+  enabled: false
+  serviceMonitor:
+    enabled: true        # only used when monitoring.enabled
+    interval: 30s
+  prometheusRule:
+    enabled: true        # only used when monitoring.enabled
+
 # Horizontal Pod Autoscaling (requires metrics-server). When enabled, prefer
 # these over api.replicas / worker.replicas (the Deployment value is the
 # initial replica count).
