@@ -138,6 +138,8 @@ jobs:
       - uses: azure/setup-helm@v4
       - run: helm lint charts/reflow
       - run: helm template reflow charts/reflow > /dev/null
+      - name: documentation links
+        run: python3 scripts/check-docs-links.py
 
   release:
     name: publish immutable image
