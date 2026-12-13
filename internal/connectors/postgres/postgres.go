@@ -296,7 +296,9 @@ func (s *Source) highWaterKey(ctx context.Context, schema string, spec connector
 		args = append(args, kv)
 		where = fmt.Sprintf(" WHERE %s > $1", keyQ)
 	}
-	query := fmt.Sprintf("SELECT max(%s::text) FROM %s%s", keyQ, tableName(schema, spec.Table), where)
+	// max() must run in the column's native ordering, then cast: casting
+	// first would compare integer keys lexicographically ("9" > "50").
+	query := fmt.Sprintf("SELECT max(%s)::text FROM %s%s", keyQ, tableName(schema, spec.Table), where)
 	var v any
 	if err := s.pool.QueryRow(ctx, query, args...).Scan(&v); err != nil {
 		return nil, fmt.Errorf("postgres plan: high-water key: %w", err)
