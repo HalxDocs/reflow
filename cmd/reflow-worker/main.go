@@ -73,9 +73,10 @@ func run() error {
 	}
 
 	w := sdkworker.New(temporalClient, cfg.TemporalTaskQueue, sdkworker.Options{
-		// Bounded worker concurrency; per-job/per-connector/per-destination
-		// limits are enforced inside connectors + workflow pacing.
-		MaxConcurrentActivityExecutionSize:     10,
+		// Bounded worker concurrency (REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES);
+		// per-job/per-connector/per-destination limits are enforced inside
+		// connectors + workflow pacing.
+		MaxConcurrentActivityExecutionSize:     cfg.WorkerMaxConcurrentActivities,
 		MaxConcurrentWorkflowTaskExecutionSize: 5,
 		WorkerStopTimeout:                      30 * time.Second,
 	})
