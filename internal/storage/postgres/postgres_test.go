@@ -2,9 +2,9 @@ package postgres
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
-	"math/rand"
 	"net/url"
 	"os"
 	"strings"
@@ -431,7 +431,15 @@ func TestConcurrentMigrations(t *testing.T) {
 }
 
 func randNameReflow(prefix string) string {
-	return fmt.Sprintf("%s_%d", prefix, rand.Intn(1_000_000))
+	return fmt.Sprintf("%s_%d", prefix, randSuffix())
+}
+
+// randSuffix returns a random suffix for scratch table names. Uses
+// crypto/rand so test runs never collide on a predictable sequence.
+func randSuffix() int {
+	var b [3]byte
+	_, _ = rand.Read(b[:])
+	return int(b[0])<<16 | int(b[1])<<8 | int(b[2])
 }
 
 func replaceDBName(dsn, name string) string {

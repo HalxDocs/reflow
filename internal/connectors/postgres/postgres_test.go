@@ -1,9 +1,9 @@
 package postgres
 
 import (
+	"crypto/rand"
 	"errors"
 	"fmt"
-	"math/rand"
 	"os"
 	"testing"
 
@@ -32,7 +32,15 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-func randName(prefix string) string { return fmt.Sprintf("%s_%d", prefix, rand.Intn(1_000_000)) }
+func randName(prefix string) string { return fmt.Sprintf("%s_%d", prefix, randSuffix()) }
+
+// randSuffix returns a random suffix for scratch table names. Uses
+// crypto/rand so test runs never collide on a predictable sequence.
+func randSuffix() int {
+	var b [3]byte
+	_, _ = rand.Read(b[:])
+	return int(b[0])<<16 | int(b[1])<<8 | int(b[2])
+}
 
 func TestKeysetPaginationInteger(t *testing.T) {
 	pool := testPool(t)

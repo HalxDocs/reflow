@@ -498,7 +498,7 @@ func writeIfMissing(path, content string) {
 	if _, err := os.Stat(path); err == nil {
 		return
 	}
-	_ = os.WriteFile(path, []byte(content), 0o644)
+	_ = os.WriteFile(path, []byte(content), 0o600)
 }
 
 func confirm(prompt string) (bool, error) {

@@ -3,6 +3,7 @@ package temporal
 import (
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	sdkactivity "go.temporal.io/sdk/activity"
@@ -18,11 +19,18 @@ func sdkRetryPolicy(p *RetryPolicy) *sdktemporal.RetryPolicy {
 	if p == nil {
 		p = DefaultRetryPolicy(5)
 	}
+	attempts := p.MaximumAttempts
+	if attempts > math.MaxInt32 {
+		attempts = math.MaxInt32
+	}
+	if attempts < 0 {
+		attempts = 0
+	}
 	return &sdktemporal.RetryPolicy{
 		InitialInterval:        p.InitialInterval,
 		BackoffCoefficient:     p.BackoffCoefficient,
 		MaximumInterval:        p.MaximumInterval,
-		MaximumAttempts:        int32(p.MaximumAttempts),
+		MaximumAttempts:        int32(attempts),
 		NonRetryableErrorTypes: p.NonRetryableErrorTypes,
 	}
 }
