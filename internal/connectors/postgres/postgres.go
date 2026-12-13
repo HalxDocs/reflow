@@ -71,6 +71,9 @@ func (s *Source) mergedSpec(spec connectors.ReadSpec) connectors.ReadSpec {
 	if spec.EndKey != nil {
 		out.EndKey = spec.EndKey
 	}
+	if spec.ConsistencyModel != "" {
+		out.ConsistencyModel = spec.ConsistencyModel
+	}
 	if out.KeyType == "" {
 		out.KeyType = connectors.KeyTypeInteger
 	}
@@ -211,12 +214,43 @@ func (s *Source) Plan(ctx context.Context, spec connectors.ReadSpec) (connectors
 		estimatedBatches = &b
 	}
 
+	// Consistency model enforcement.
+	//
+	//   - immutable_range (default): the operator guarantees the key range is
+	//     stable for the run's duration.
+	//   - high_water_mark: capture max(key) now; callers bound reads to it so
+	//     rows inserted later are excluded from this run.
+	//   - snapshot: not supported by this source (would require holding one
+	//     repeatable-read transaction across the whole run). Fail fast rather
+	//     than silently ignoring the declared model.
+	model := merged.ConsistencyModel
+	if model == "" {
+		model = jobs.ConsistencyImmutableRange
+	}
+	if model == jobs.ConsistencySnapshot {
+		return connectors.Plan{}, fmt.Errorf(
+			"%w: postgres source does not support snapshot consistency; use immutable_range or high_water_mark",
+			connectors.ErrUnsupported)
+	}
+	var highWater *string
+	if model == jobs.ConsistencyHighWaterMark {
+		hw, err := s.highWaterKey(ctx, schema, merged)
+		if err != nil {
+			return connectors.Plan{}, err
+		}
+		highWater = hw
+	}
+
 	risks := []string{}
 	if !uniqueOK {
 		risks = append(risks, "ordering key is not verified unique+indexed; keyset pagination requires a stable unique key")
 	}
-	risks = append(risks,
-		"source mutation during run must match consistency_model (snapshot / high-water mark / immutable range)")
+	if model == jobs.ConsistencyHighWaterMark {
+		risks = append(risks, "high_water_mark: rows inserted after planning with keys above the high-water key are excluded from this run")
+	} else {
+		risks = append(risks,
+			"source mutation during run must match consistency_model (immutable range is assumed; use high_water_mark to bound reads to the key range at plan time)")
+	}
 
 	selected := merged.Table
 	if merged.StartKey != nil || merged.EndKey != nil {
@@ -237,10 +271,41 @@ func (s *Source) Plan(ctx context.Context, spec connectors.ReadSpec) (connectors
 		EstimatedBatches: estimatedBatches,
 		Concurrency:      1,
 		BatchStrategy:    "keyset",
-		ConsistencyModel: "immutable_range",
+		ConsistencyModel: model,
 		SelectedRange:    selected,
 		Risks:            risks,
+		HighWaterKey:     highWater,
 	}, nil
+}
+
+// highWaterKey returns max(key) over the planned range as text, or nil when
+// the range is empty. The start bound uses the same typed key conversion as
+// ReadBatch so integer and text keys compare consistently.
+func (s *Source) highWaterKey(ctx context.Context, schema string, spec connectors.ReadSpec) (*string, error) {
+	keyQ := QuoteIdent(spec.KeyColumn)
+	var args []any
+	where := ""
+	if spec.StartKey != nil {
+		kv, err := keyValue(*spec.StartKey, spec.KeyType)
+		if err != nil {
+			return nil, fmt.Errorf("postgres plan: start key: %w", err)
+		}
+		args = append(args, kv)
+		where = fmt.Sprintf(" WHERE %s > $1", keyQ)
+	}
+	query := fmt.Sprintf("SELECT max(%s::text) FROM %s%s", keyQ, tableName(schema, spec.Table), where)
+	var v any
+	if err := s.pool.QueryRow(ctx, query, args...).Scan(&v); err != nil {
+		return nil, fmt.Errorf("postgres plan: high-water key: %w", err)
+	}
+	if v == nil {
+		return nil, nil
+	}
+	str, ok := v.(string)
+	if !ok {
+		return nil, fmt.Errorf("postgres plan: high-water key has unexpected type %T", v)
+	}
+	return &str, nil
 }
 
 func validateSpec(spec connectors.ReadSpec) error {
