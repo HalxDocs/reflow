@@ -4,7 +4,7 @@ MODULE  := github.com/HalxDocs/reflow
 VERSION ?= dev
 
 .PHONY: all build test test-race test-postgres test-temporal test-integration vet lint fmt \
-        check check-docs clean migrate run-api run-worker run-cli dev docs tidy e2e-postgres e2e-compose smoke-kind bench-local
+        check check-docs clean migrate run-api run-worker run-cli dev docs tidy e2e-postgres e2e-compose smoke-kind bench-local verify-monitoring backup restore
 
 all: build
 
@@ -99,3 +99,15 @@ smoke-kind:
 # Local throughput benchmark (needs PostgreSQL + Temporal like e2e-postgres).
 bench-local:
 	bash scripts/bench-local.sh
+
+# Prometheus stack verification (compose + monitoring overlay).
+verify-monitoring:
+	bash scripts/verify-monitoring.sh
+
+# Control-plane backup (DATABASE_URL) and optional destination dump.
+backup:
+	bash scripts/backup.sh
+
+# Restore a backup into a fresh database: make restore DUMP=... TARGET_DB=...
+restore:
+	bash scripts/restore.sh $(DUMP) $(TARGET_DB)
