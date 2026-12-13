@@ -1,0 +1,18 @@
+# Helm values for the Kind smoke test (scripts/smoke-kind.sh).
+# Points the chart at the in-cluster PostgreSQL + Temporal from infra.yaml
+# and the locally loaded reflow:kindtest image.
+image:
+  repository: reflow
+  tag: kindtest
+  pullPolicy: IfNotPresent
+
+config:
+  env: development
+  autoMigrate: true
+  temporalHostPort: temporal-frontend:7233
+
+secrets:
+  existingSecret: reflow-secrets
+
+database:
+  urlSecretRef: reflow-secrets
