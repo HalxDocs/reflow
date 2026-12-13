@@ -54,23 +54,69 @@ func NewSource(records []connectors.Record, keyColumn string, keyType connectors
 	return &Source{Records: cp, KeyColumn: keyColumn, KeyType: kt}
 }
 
-// Plan returns a trivial plan.
+// Plan returns a trivial plan. For the high_water_mark model it captures the
+// maximum key in range at plan time (mirroring the PostgreSQL source);
+// snapshot is rejected explicitly rather than silently ignored.
 func (s *Source) Plan(_ context.Context, spec connectors.ReadSpec) (connectors.Plan, error) {
+	model := spec.ConsistencyModel
+	if model == "" {
+		model = "immutable_range"
+	}
+	if model == "snapshot" {
+		return connectors.Plan{}, fmt.Errorf(
+			"%w: memory source does not support snapshot consistency; use immutable_range or high_water_mark",
+			connectors.ErrUnsupported)
+	}
 	n := int64(len(s.Records))
 	bs := spec.BatchSize
 	if bs <= 0 {
 		bs = 1000
 	}
 	batches := (n + int64(bs) - 1) / int64(bs)
-	return connectors.Plan{
+	plan := connectors.Plan{
 		Partitions:       []connectors.Partition{{ID: "partition-0"}},
 		EstimatedRecords: &n,
 		BatchSize:        bs,
 		EstimatedBatches: &batches,
 		Concurrency:      1,
 		BatchStrategy:    "keyset",
-		ConsistencyModel: "immutable_range",
-	}, nil
+		ConsistencyModel: model,
+	}
+	if model == "high_water_mark" {
+		if hw := s.highWater(spec); hw != nil {
+			plan.HighWaterKey = hw
+		}
+	}
+	return plan, nil
+}
+
+// highWater returns the maximum key among records after the start bound
+// (spec.StartKey wins over the source bound), or nil when none qualify.
+func (s *Source) highWater(spec connectors.ReadSpec) *string {
+	start := spec.StartKey
+	if start == nil {
+		start = s.StartKey
+	}
+	var best *string
+	for _, rec := range s.Records {
+		key := fmt.Sprint(rec[s.KeyColumn])
+		if start != nil {
+			cmp, err := checkpoint.CompareKeys(key, *start, s.KeyType)
+			if err != nil || cmp <= 0 {
+				continue
+			}
+		}
+		if best == nil {
+			k := key
+			best = &k
+			continue
+		}
+		if cmp, err := checkpoint.CompareKeys(key, *best, s.KeyType); err == nil && cmp > 0 {
+			k := key
+			best = &k
+		}
+	}
+	return best
 }
 
 // ReadBatch reads up to limit records strictly after cursor.
