@@ -292,6 +292,42 @@ Also added: `scripts/bench-local.sh` with recorded local results
 ([benchmarks](development/benchmarks.md): batch 50 → ~394 rows/s,
 500 → ~3,774, 5000 → ~9,346 on the dev machine).
 
+## Production-readiness pass: monitoring + backup (2026-12-13)
+
+Two operational gaps closed with live verification:
+
+- **Monitoring.** The batch/record counters always lived in the worker
+  process's registry, but only the API exposed `/metrics` — in other words
+  the *progress* metrics were invisible to scrapers. The worker now serves
+  `REFLOW_METRICS_ADDR` (default `:9090`), terminal run outcomes are
+  counted (`reflow_runs_completed_total` / `failed`, with
+  `needs-reconciliation` counted as failed), and a full stack ships:
+  Prometheus scrape config + five alert rules (validated by `promtool`),
+  Grafana dashboard/provisioning, a Compose overlay, and Helm
+  `ServiceMonitor`/`PrometheusRule` templates plus a worker Service.
+  `make verify-monitoring` boots everything, runs a backfill, and asserts
+  `reflow_records_written_total = 250` in Prometheus with rules loaded —
+  passing.
+- **Backup/restore.** `scripts/backup.sh` dumps the control plane (and
+  optionally the destination, whose `_reflow_batch_log` is the commit
+  record) to checksummed plain-SQL gzip archives — plain format chosen
+  because custom-format dumps from newer `pg_dump` embed
+  `SET transaction_timeout`, which older servers reject on restore (the
+  first drill attempt hit exactly this; data landed but the exit code was
+  dirty). `scripts/restore.sh` is guarded (confirm-by-name, system-DB
+  denylist) and prints verification counts. Drill result: restored
+  database row counts match the source exactly (runs 18, batches 59,
+  checkpoints 16) and an API booted against the restored DB reads the
+  prior run `completed` at checkpoint 250.
+
+Also landed in this pass: Dependabot (six PRs merged after green CI; the
+`setup-go` v7 major bump is red in CI and left open), a concurrent
+first-advance checkpoint race fix (found by a flaky CI test, fixed in the
+store), and the `v0.1.0` tag moved to the final release commit — the
+release job then published `ghcr.io/halxdocs/reflow:v0.1.0` and created
+the GitHub Release after three real fixes (tag trigger, lowercase GHCR
+path, `contents: write`).
+
 ## Commit history
 
 The repository history was normalized into small, per-file commits so each
