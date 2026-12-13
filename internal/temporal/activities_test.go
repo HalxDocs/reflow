@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/HalxDocs/reflow/internal/connectors"
+	memoryconn "github.com/HalxDocs/reflow/internal/connectors/memory"
 	"github.com/HalxDocs/reflow/internal/jobs"
 )
 
@@ -261,5 +262,31 @@ func TestValidateEndpointsRejectsSnapshot(t *testing.T) {
 	}
 	if called {
 		t.Fatal("source factory must not be called for a rejected model")
+	}
+}
+
+func TestDefaultSourceFactoryMemoryAppliesBounds(t *testing.T) {
+	ctx := context.Background()
+	start, end, hw := "2", "9", "7"
+	f := DefaultSourceFactory(nil)
+	src, err := f(ctx, ConnectionSnapshot{ID: "m", Kind: jobs.ConnectionKindMemory}, connectors.ReadSpec{
+		KeyColumn: "id", KeyType: connectors.KeyTypeInteger,
+		StartKey: &start, EndKey: &end, HighWaterKey: &hw,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ms, ok := src.(*memoryconn.Source)
+	if !ok {
+		t.Fatalf("factory returned %T, want *memory.Source", src)
+	}
+	if ms.StartKey == nil || *ms.StartKey != "2" {
+		t.Fatalf("start bound = %v", ms.StartKey)
+	}
+	if ms.EndKey == nil || *ms.EndKey != "9" {
+		t.Fatalf("end bound = %v", ms.EndKey)
+	}
+	if ms.HighWaterKey == nil || *ms.HighWaterKey != "7" {
+		t.Fatalf("high-water bound = %v", ms.HighWaterKey)
 	}
 }
