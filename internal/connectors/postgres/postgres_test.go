@@ -388,3 +388,39 @@ func TestPlanSnapshotRejectedAndEmptyHighWater(t *testing.T) {
 		t.Fatalf("snapshot plan err = %v, want ErrUnsupported", err)
 	}
 }
+
+func TestPlanHighWaterKeyText(t *testing.T) {
+	pool := testPool(t)
+	table := randName("reflow_test_hwtext")
+	if _, err := pool.Exec(t.Context(), `CREATE TABLE `+QuoteIdent(table)+` (id TEXT PRIMARY KEY, name TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = pool.Exec(t.Context(), `DROP TABLE `+QuoteIdent(table)) })
+	for _, id := range []string{"a-001", "a-002", "a-003"} {
+		if _, err := pool.Exec(t.Context(), `INSERT INTO `+QuoteIdent(table)+` (id, name) VALUES ($1,$2)`, id, "x"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	spec := connectors.ReadSpec{Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeText, ConsistencyModel: "high_water_mark"}
+	src := NewSourceFromPool(pool, spec)
+	plan, err := src.Plan(t.Context(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.HighWaterKey == nil || *plan.HighWaterKey != "a-003" {
+		t.Fatalf("text high water = %v, want a-003", plan.HighWaterKey)
+	}
+	// A later insert beyond the bound is excluded by bounded reads.
+	if _, err := pool.Exec(t.Context(), `INSERT INTO `+QuoteIdent(table)+` (id, name) VALUES ($1,$2)`, "a-004", "late"); err != nil {
+		t.Fatal(err)
+	}
+	bounded := spec
+	bounded.HighWaterKey = plan.HighWaterKey
+	b, err := NewSourceFromPool(pool, bounded).ReadBatch(t.Context(), connectors.Cursor{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Records) != 3 {
+		t.Fatalf("bounded text read = %d records, want 3", len(b.Records))
+	}
+}
