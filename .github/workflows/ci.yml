@@ -120,7 +120,7 @@ jobs:
         with:
           go-version: "1.27"
           cache: true
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - name: install kind + kubectl
         run: |
           mkdir -p "$HOME/.local/bin"
@@ -136,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - run: helm lint charts/reflow
       - run: helm template reflow charts/reflow > /dev/null
       - name: documentation links
