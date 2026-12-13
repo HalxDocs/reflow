@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"errors"
 	"fmt"
 	"math/rand"
 	"os"
@@ -299,5 +300,83 @@ func TestPlanHighWaterKeyInteger(t *testing.T) {
 	}
 	if plan3.ConsistencyModel != "immutable_range" {
 		t.Fatalf("default model = %q", plan3.ConsistencyModel)
+	}
+}
+
+func TestHighWaterBoundExcludesLaterInserts(t *testing.T) {
+	pool := testPool(t)
+	table := randName("reflow_test_hwbound")
+	if _, err := pool.Exec(t.Context(), `CREATE TABLE `+QuoteIdent(table)+` (id BIGINT PRIMARY KEY, name TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = pool.Exec(t.Context(), `DROP TABLE `+QuoteIdent(table)) })
+	for i := 1; i <= 10; i++ {
+		if _, err := pool.Exec(t.Context(), `INSERT INTO `+QuoteIdent(table)+` (id, name) VALUES ($1,$2)`, i, "x"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	spec := connectors.ReadSpec{Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeInteger, ConsistencyModel: "high_water_mark"}
+	src := NewSourceFromPool(pool, spec)
+	plan, err := src.Plan(t.Context(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.HighWaterKey == nil || *plan.HighWaterKey != "10" {
+		t.Fatalf("high water = %v, want 10", plan.HighWaterKey)
+	}
+	// Rows inserted AFTER planning must be excluded by the bound.
+	for i := 11; i <= 15; i++ {
+		if _, err := pool.Exec(t.Context(), `INSERT INTO `+QuoteIdent(table)+` (id, name) VALUES ($1,$2)`, i, "late"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bounded := spec
+	bounded.HighWaterKey = plan.HighWaterKey
+	src2 := NewSourceFromPool(pool, bounded)
+	b, err := src2.ReadBatch(t.Context(), connectors.Cursor{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Records) != 10 {
+		t.Fatalf("bounded read returned %d records, want 10", len(b.Records))
+	}
+	last := b.Records[len(b.Records)-1]["id"]
+	if fmt.Sprint(last) != "10" {
+		t.Fatalf("last bounded id = %v, want 10", last)
+	}
+	// Sanity: without the bound the late rows are visible.
+	b2, err := src.ReadBatch(t.Context(), connectors.Cursor{}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b2.Records) != 15 {
+		t.Fatalf("unbounded read returned %d, want 15", len(b2.Records))
+	}
+}
+
+func TestPlanSnapshotRejectedAndEmptyHighWater(t *testing.T) {
+	pool := testPool(t)
+	table := randName("reflow_test_hwempty")
+	if _, err := pool.Exec(t.Context(), `CREATE TABLE `+QuoteIdent(table)+` (id BIGINT PRIMARY KEY)`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = pool.Exec(t.Context(), `DROP TABLE `+QuoteIdent(table)) })
+	src := NewSourceFromPool(pool, connectors.ReadSpec{Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeInteger})
+
+	plan, err := src.Plan(t.Context(), connectors.ReadSpec{
+		Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeInteger, ConsistencyModel: "high_water_mark",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.HighWaterKey != nil {
+		t.Fatalf("empty table high water = %q, want nil", *plan.HighWaterKey)
+	}
+
+	_, err = src.Plan(t.Context(), connectors.ReadSpec{
+		Table: table, KeyColumn: "id", KeyType: connectors.KeyTypeInteger, ConsistencyModel: "snapshot",
+	})
+	if !errors.Is(err, connectors.ErrUnsupported) {
+		t.Fatalf("snapshot plan err = %v, want ErrUnsupported", err)
 	}
 }
