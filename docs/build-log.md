@@ -239,6 +239,59 @@ list; connector + contributing; runbooks; testing; ADRs; architecture; API
 - Tests incl. fault injection; contract; concurrency; security; honest
   verification reporting. Comments explain *why*; package + exported docs.
 
+## Hardening pass after the first verified build (2026-12-13)
+
+Four follow-ups were executed and verified, in order:
+
+1. **CI made real.** The first GitHub runs exposed three independent
+   failures, each fixed properly rather than suppressed:
+   - the workflow file did not parse (unquoted `${{ }}` inside a YAML flow
+     mapping) — zero jobs ran;
+   - the repository was in **SHA-256 object format**, which GitHub Actions
+     tooling cannot fetch (`couldn't find remote ref <sha>`,
+     `mismatched algorithms: client sha1; server sha256`). The repo was
+     recreated as SHA-1 via `git fast-export`/`fast-import` (old remote
+     preserved as `HalxDocs/reflow-sha256`; trees and subjects verified
+     byte-identical before the swap);
+   - `govulncheck` flagged reachable stdlib + `golang.org/x/net`
+     advisories — fixed by moving to **Go 1.27.5** and `x/net v0.64.0`
+     (verified clean locally and in CI), and `golangci-lint` was migrated
+     to the v2 config (35 findings fixed, not suppressed: context passing,
+     `%w` wrapping, naming, gosec items). CI now runs green: test, lint,
+     build, helm, e2e, and (added in this pass) kind-smoke jobs.
+2. **Full-stack Compose test** (`scripts/e2e-compose.sh`, `make
+   e2e-compose`). Running every service as containers found a real bug the
+   host-process tests could not: the Dockerfile's `ENTRYPOINT` made Compose
+   `command:` overrides append as arguments, so **worker containers silently
+   ran the API**. Fixed by using `CMD` as the default. Host ports are now
+   overridable (`PG_PORT`/`TEMPORAL_PORT`/`API_PORT`) so the stack coexists
+   with a host PostgreSQL. Result: `COMPOSE E2E PASS`.
+3. **Kind + Helm smoke** (`scripts/smoke-kind.sh`, `make smoke-kind`).
+   Found and fixed another real bug: kubelet rejects `runAsNonRoot` pods
+   whose image user is a *name* it cannot resolve to a UID — the image now
+   uses numeric UID/GID 10001. After the fix the chart installs, both
+   Deployments roll out, and a 250-row backfill completes in-cluster
+   (`completed`, checkpoint 250, destination verified by `psql` in-pod).
+   The chart also gained the previously-dangling pieces its values already
+   promised: `worker.maxConcurrentActivities` is now wired to
+   `REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES`, and NetworkPolicy + HPA
+   templates were added (render-verified; autoscaling behavior under load
+   remains unverified).
+4. **High-water-mark consistency enforcement.** `Plan` captures the max
+   key; the bound threads Plan → Partition → every `BatchInput` →
+   `ReadSpec.HighWaterKey` (inclusive, distinct from the exclusive
+   `EndKey`). Live PostgreSQL test proves rows inserted after planning are
+   excluded; a Temporal workflow test proves the threading end-to-end.
+   `snapshot` is now rejected explicitly (validate activity + both source
+   `Plan`s) instead of being silently ignored, and `ErrUnsupported` is
+   classified permanent (retrying cannot help). A first implementation bug
+   — `max(key::text)` comparing lexicographically ("9" > "50") — was caught
+   by the new test and fixed to `max(key)::text`.
+
+Also added: `scripts/bench-local.sh` with recorded local results
+([benchmarks](development/benchmarks.md): batch 50 → ~394 rows/s,
+500 → ~3,774, 5000 → ~9,346 on the dev machine).
+
 ## Commit history
 
 The repository history was normalized into small, per-file commits so each
