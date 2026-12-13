@@ -22,6 +22,13 @@ Both were removed with `git filter-branch` because empty commits are not
 evidence of work. What remains is a history of roughly two hundred commits,
 each one a real, reviewable change: a file added, updated, or removed.
 
+One later infrastructure migration is also worth recording: the repository
+was originally created in **SHA-256 object format**, which GitHub Actions
+cannot fetch (`couldn't find remote ref <sha>`). It was recreated as SHA-1
+via `fast-export`/`fast-import` (the SHA-256 remote is preserved as
+`HalxDocs/reflow-sha256`). Trees, subjects, authors, and dates were verified
+identical across the conversion; only the object hashes changed.
+
 Review it with:
 
 ```bash
