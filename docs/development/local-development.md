@@ -47,7 +47,7 @@ cp .env.example .env     # adjust ports if your local PG is not 5432
 ./bin/reflow job status customer-backfill
 ```
 
-See [examples/postgres-to-postgres](../examples/postgres-to-postgres/README.md)
+See [examples/postgres-to-postgres](../../examples/postgres-to-postgres/README.md)
 for details.
 
 ## Tests
