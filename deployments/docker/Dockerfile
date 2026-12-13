@@ -26,12 +26,14 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 FROM alpine:3.20 AS runtime
 
 # Non-root; read-only-friendly. CA certs for TLS to PostgreSQL / secret managers.
+# Numeric UID: kubelet cannot verify runAsNonRoot against a named image user.
 RUN apk add --no-cache ca-certificates tzdata && \
-    addgroup -S reflow && adduser -S reflow -G reflow
+    addgroup -S -g 10001 reflow && \
+    adduser -S -u 10001 -G reflow -h /home/reflow reflow
 
 COPY --from=build /out/reflow /out/reflow-api /out/reflow-worker /usr/local/bin/
 
-USER reflow
+USER 10001:10001
 WORKDIR /home/reflow
 
 ENV REFLOW_LOG_FORMAT=json REFLOW_LOG_LEVEL=info
