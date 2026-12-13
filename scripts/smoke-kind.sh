@@ -77,9 +77,15 @@ export REFLOW_API_URL=http://localhost:18080 REFLOW_API_TOKEN=
 export REFLOW_PROJECT_ID=default REFLOW_OUTPUT=json
 export SOURCE_DB_DSN="$DSN" DESTINATION_DB_DSN="$DSN"
 
-./bin/reflow connection add postgres --name source-db --secret-ref env://SOURCE_DB_DSN >/dev/null
-./bin/reflow connection add postgres --name dest-db --secret-ref env://DESTINATION_DB_DSN >/dev/null
-./bin/reflow job create kind-e2e \
+# Idempotent setup: reuse connections/job when re-running against a kept cluster.
+add_conn() {
+  ./bin/reflow connection list 2>/dev/null | grep -q "\"name\": \"$1\"" && return 0
+  ./bin/reflow connection add postgres --name "$1" --secret-ref "$2" >/dev/null
+}
+add_conn source-db env://SOURCE_DB_DSN
+add_conn dest-db env://DESTINATION_DB_DSN
+./bin/reflow job status kind-e2e >/dev/null 2>&1 || \
+  ./bin/reflow job create kind-e2e \
   --source-connection source-db --destination-connection dest-db \
   --source-table customers --destination-table customers_dest \
   --key-column id --key-type integer --merge-keys id \
