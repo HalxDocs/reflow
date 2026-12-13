@@ -1,0 +1,55 @@
+{{- if and .Values.monitoring.enabled .Values.monitoring.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "reflow.fullname" . }}
+  labels:
+    {{- include "reflow.labels" . | nindent 4 }}
+    release: {{ .Release.Name }}
+spec:
+  groups:
+    - name: reflow
+      rules:
+        - alert: ReflowTargetDown
+          expr: up{job=~"reflow-.*"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Reflow {{ "{{ $labels.job }}" }} target {{ "{{ $labels.instance }}" }} is down"
+            description: "Prometheus cannot scrape {{ "{{ $labels.job }}" }} at {{ "{{ $labels.instance }}" }} for over 1m. Check the pod and its /metrics endpoint."
+        - alert: ReflowBatchesFailing
+          expr: sum(rate(reflow_batches_failed_total[5m])) > 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Reflow batches are failing"
+            description: "Batch failures are occurring (rate {{ "{{ $value | humanize }}" }}). Inspect with: reflow job batches <job> and worker logs."
+        - alert: ReflowRetryStorm
+          expr: sum(rate(reflow_retries_total[5m])) > 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Reflow retry rate is elevated"
+            description: "Retry rate {{ "{{ $value | humanize }}" }}/s exceeds 1/s for 5m. Likely a flapping source/destination dependency; check connector errors in run events."
+        - alert: ReflowRunFailures
+          expr: sum(increase(reflow_runs_failed_total[10m])) > 0
+          for: 0m
+          labels:
+            severity: critical
+          annotations:
+            summary: "A Reflow run failed or needs reconciliation"
+            description: "At least one run reached failed/needs-reconciliation in the last 10m. Inspect: reflow job status <job> and the destination _reflow_batch_log."
+        - alert: ReflowRunStalled
+          expr: |
+            sum(rate(reflow_records_written_total[5m])) == 0
+            and sum(increase(reflow_runs_started_total[15m])) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Reflow run started but no records are being written"
+            description: "Runs started in the last 15m but zero records were written in 5m. Check worker liveness, Temporal task queue delivery, and destination health."
+{{- end }}
