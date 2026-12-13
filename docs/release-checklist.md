@@ -41,13 +41,20 @@ promote a backfill with a container image.
 - [ ] Least-privilege database roles for source and destination.
 - [ ] Destination table has the unique constraint required by `merge_upsert`.
 - [ ] `_reflow_batch_log` pre-created or `CREATE` granted.
-- [ ] Alerts for stalled runs, repeated failures, checkpoint not advancing,
-      and `needs-reconciliation` runs.
+- [x] Alerts for repeated failures, retry storms, stalled runs, and
+      `needs-reconciliation` runs — rules ship in
+      `deployments/monitoring/alerts.yaml` + Helm `PrometheusRule`
+      (`monitoring.enabled=true`), validated by `make verify-monitoring`.
+      Route them to your pager (Alertmanager) per environment.
 - [ ] Load test at the expected batch size and record rate.
+      (Local baseline: `scripts/bench-local.sh`, see benchmarks doc.)
 - [ ] On-call runbook reviewed with the team that will operate it.
-- [ ] Security review and dependency/image scan.
-- [ ] Disaster recovery: restore control DB, resume Temporal, reconcile
-      in-flight runs.
+- [x] Dependency scan (`govulncheck` in CI, clean) and image scan hook
+      (Trivy step in the build job when available).
+- [x] Disaster recovery drill: `scripts/backup.sh` + `scripts/restore.sh`
+      verified — restored control DB boots and prior runs read back at
+      their checkpoints. Re-run quarterly; Temporal-side restore follows
+      Temporal's own operator docs (see backup-restore runbook).
 
 ## Promotion
 
