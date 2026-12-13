@@ -105,16 +105,21 @@ is `needs-reconciliation`.
 
 ## Source consistency
 
-Choose + document per connector:
+Declared per job (`consistency_model`), enforced as follows in v1:
 
-- **immutable_range** *(default v1)*: ordered key range repeatable; append-
-  only / immutable keyspace; concurrent changes outside read ranges don't
-  affect.
-- **snapshot**: consistent DB snapshot across batches.
-- **high_water_mark**: high-water + keyset; CDC catch-up for changes made
-  during run; inserts/updates/deletes handled explicitly. Source mutation
-  during run **will** see changes unless snapshot / immutable range / CDC
-  catch-up chosen. Naive offset pagination can skip / repeat; we don't use it.
+- **high_water_mark** *(enforced)*: `Plan` captures `max(key)` over the
+  planned range; every batch read is bounded inclusively by that key, so
+  rows inserted after planning are excluded from this run. Updates/deletes
+  of already-read keys are not retroactively visible (keyset already passed
+  them); CDC catch-up remains future work.
+- **immutable_range** *(default)*: the operator attests the ordered key
+  range is stable for the run's duration (append-only / immutable keyspace,
+  or a bounded range via `start_key`/`end_key`). Reflow cannot enforce this
+  assumption — it is recorded in the plan risks.
+- **snapshot**: **rejected in v1** (`ErrUnsupported` at validation and in
+  both source `Plan` implementations). A true snapshot would require
+  holding one repeatable-read transaction open across the whole run; use
+  `high_water_mark` instead.
 
 ## Pause / resume / cancel (batch boundary)
 
