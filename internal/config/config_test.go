@@ -133,7 +133,11 @@ func TestWorkerConcurrencyEnvAndValidation(t *testing.T) {
 		t.Fatalf("bad env must fall back to default 10, got %d", cfg.WorkerMaxConcurrentActivities)
 	}
 	base := Config{ProjectID: "default", Env: "development", DatabaseURL: "postgres://u:p@h/db?sslmode=disable"}
-	for _, bad := range []int{0, -1, 1001} {
+	// 0 means unset (zero-value literals) and must stay valid.
+	if err := base.Validate(); err != nil {
+		t.Fatalf("zero concurrency (unset) rejected: %v", err)
+	}
+	for _, bad := range []int{-1, 1001} {
 		cfg := base
 		cfg.WorkerMaxConcurrentActivities = bad
 		if err := cfg.Validate(); err == nil {
