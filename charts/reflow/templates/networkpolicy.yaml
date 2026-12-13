@@ -1,0 +1,104 @@
+{{- if .Values.networkPolicy.enabled }}
+# Default-deny with explicit allowances:
+#   ingress: same-namespace callers to the API on 8080 (workers need none)
+#   egress:  DNS, PostgreSQL (:5432, by CIDR when allowDatabaseCidr is set,
+#            otherwise same-namespace pods), Temporal (:7233, namespace by
+#            allowTemporalNamespace), and HTTPS for secret managers (:443)
+# Tune allowDatabaseCidr / allowTemporalNamespace per cluster topology.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "reflow.fullname" . }}-api
+  labels:
+    {{- include "reflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "reflow.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: api
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    {{- if .Values.networkPolicy.allowDatabaseCidr }}
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.networkPolicy.allowDatabaseCidr | quote }}
+      ports:
+        - { protocol: TCP, port: 5432 }
+    {{- else }}
+    - to:
+        - podSelector: {}
+      ports:
+        - { protocol: TCP, port: 5432 }
+    {{- end }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.allowTemporalNamespace | quote }}
+      ports:
+        - { protocol: TCP, port: 7233 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - { protocol: TCP, port: 443 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "reflow.fullname" . }}-worker
+  labels:
+    {{- include "reflow.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "reflow.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: worker
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    {{- if .Values.networkPolicy.allowDatabaseCidr }}
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.networkPolicy.allowDatabaseCidr | quote }}
+      ports:
+        - { protocol: TCP, port: 5432 }
+    {{- else }}
+    - to:
+        - podSelector: {}
+      ports:
+        - { protocol: TCP, port: 5432 }
+    {{- end }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.allowTemporalNamespace | quote }}
+      ports:
+        - { protocol: TCP, port: 7233 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - { protocol: TCP, port: 443 }
+{{- end }}
