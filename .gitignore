@@ -43,3 +43,6 @@ Thumbs.db
 # Docs builds
 docs/_build/
 site/
+
+# Local backups (scripts/backup.sh output)
+backups/
