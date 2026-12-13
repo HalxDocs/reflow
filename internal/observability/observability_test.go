@@ -1,6 +1,8 @@
 package observability
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -72,3 +74,28 @@ func TestSafeErrorTruncate(t *testing.T) {
 type errOf string
 
 func (e errOf) Error() string { return string(e) }
+
+func TestHandlerServesMetricsAndHealthz(t *testing.T) {
+	reg := NewRegistry()
+	reg.Inc(MetricRecordsWritten, 42)
+	h := Handler(reg)
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("metrics status = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "reflow_records_written_total 42") {
+		t.Fatalf("metrics body missing counter:\n%s", body)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
+		t.Fatalf("content type = %q", ct)
+	}
+
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"ok":true`) {
+		t.Fatalf("healthz = %d %s", rec.Code, rec.Body.String())
+	}
+}
