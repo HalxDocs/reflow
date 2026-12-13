@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/HalxDocs/reflow/internal/checkpoint"
@@ -73,6 +74,13 @@ func TestClassify(t *testing.T) {
 	}
 	if got := Classify(connectors.ErrUncertain); got != "uncertain" {
 		t.Fatalf("sentinel uncertain -> %q", got)
+	}
+	// Unsupported can never succeed on retry: permanent, not uncertain.
+	if got := Classify(connectors.ErrUnsupported); got != "permanent" {
+		t.Fatalf("sentinel unsupported -> %q, want permanent", got)
+	}
+	if got := Classify(fmt.Errorf("wrap: %w", connectors.ErrUnsupported)); got != "permanent" {
+		t.Fatalf("wrapped unsupported -> %q, want permanent", got)
 	}
 }
 
