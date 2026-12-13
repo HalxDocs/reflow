@@ -759,6 +759,14 @@ func (a *Activities) MarkRunStatus(ctx context.Context, in MarkRunStatusInput) e
 	if err := a.setRunStatus(ctx, in.RunID, status, update); err != nil {
 		return retryableErr(err, "update run status failed")
 	}
+	// Terminal-outcome counters (worker registry, scraped via /metrics).
+	// needs-reconciliation counts as failed: it is not a success outcome.
+	switch status {
+	case runs.StatusCompleted:
+		a.metrics().Inc(observability.MetricRunsCompleted, 1)
+	case runs.StatusFailed, runs.StatusNeedsReconciliation:
+		a.metrics().Inc(observability.MetricRunsFailed, 1)
+	}
 	if in.EventType != "" {
 		a.recordEvent(ctx, in.RunID, in.EventType, observability.Scrub(in.Payload))
 	}
