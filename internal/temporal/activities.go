@@ -138,14 +138,15 @@ func ReadSpecFromConfig(cfg jobs.JobConfig, conn ConnectionSnapshot) connectors.
 		bs = 1000
 	}
 	return connectors.ReadSpec{
-		Schema:    schema,
-		Table:     table,
-		KeyColumn: keyCol,
-		KeyType:   kt,
-		Columns:   cfg.Source.Columns,
-		StartKey:  cfg.Source.StartKey,
-		EndKey:    cfg.Source.EndKey,
-		BatchSize: bs,
+		Schema:           schema,
+		Table:            table,
+		KeyColumn:        keyCol,
+		KeyType:          kt,
+		Columns:          cfg.Source.Columns,
+		StartKey:         cfg.Source.StartKey,
+		EndKey:           cfg.Source.EndKey,
+		BatchSize:        bs,
+		ConsistencyModel: cfg.ConsistencyModel,
 	}
 }
 
