@@ -293,15 +293,15 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// APIError is a scrubbed error response.
-type APIError struct {
+// Error is a scrubbed error response.
+type Error struct {
 	Code      string `json:"code"`
 	Message   string `json:"message"`
 	RequestID string `json:"request_id,omitempty"`
 }
 
 func writeError(w http.ResponseWriter, r *http.Request, status int, code, message string) {
-	writeJSON(w, status, map[string]any{"error": APIError{
+	writeJSON(w, status, map[string]any{"error": Error{
 		Code:      code,
 		Message:   observability.Truncate(observability.Redact(message), 2048),
 		RequestID: auth.RequestID(r.Context()),

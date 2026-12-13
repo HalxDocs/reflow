@@ -60,7 +60,7 @@ func TestClientDoSendsHeadersAndDecodes(t *testing.T) {
 	}
 }
 
-func TestClientDoSurfacesAPIError(t *testing.T) {
+func TestClientDoSurfacesError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		_ = json.NewEncoder(w).Encode(map[string]any{

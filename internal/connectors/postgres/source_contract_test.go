@@ -9,7 +9,7 @@ import (
 )
 
 func TestSourceContract(t *testing.T) {
-	contracttest.ContractTestSource(t, func(t *testing.T) contracttest.SourceFixture {
+	contracttest.RunSourceContract(t, func(t *testing.T) contracttest.SourceFixture {
 		pool := testPool(t)
 		table := randName("reflow_contract_src")
 		if _, err := pool.Exec(t.Context(), `CREATE TABLE `+QuoteIdent(table)+` (id BIGINT PRIMARY KEY, name TEXT)`); err != nil {

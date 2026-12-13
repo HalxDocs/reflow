@@ -29,9 +29,9 @@ type DestinationFixture struct {
 	Cleanup func()
 }
 
-// ContractTestDestination runs the destination contract. The fixture is
+// RunDestinationContract runs the destination contract. The fixture is
 // created once per subtest so tests cannot contaminate each other.
-func ContractTestDestination(t *testing.T, newFixture func(t *testing.T) DestinationFixture) {
+func RunDestinationContract(t *testing.T, newFixture func(t *testing.T) DestinationFixture) {
 	t.Helper()
 
 	t.Run("unknown batch is not committed", func(t *testing.T) {

@@ -37,9 +37,9 @@ func equalStrings(a, b []string) bool {
 	return true
 }
 
-// ContractTestSource runs the source contract. It asserts stable ordering,
+// RunSourceContract runs the source contract. It asserts stable ordering,
 // bounded pages, repeatable reads, and an exhausted cursor after the last page.
-func ContractTestSource(t *testing.T, newFixture func(t *testing.T) SourceFixture) {
+func RunSourceContract(t *testing.T, newFixture func(t *testing.T) SourceFixture) {
 	t.Helper()
 
 	t.Run("pages are bounded", func(t *testing.T) {

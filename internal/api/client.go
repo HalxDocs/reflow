@@ -77,7 +77,7 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, out any)
 	}
 	if resp.StatusCode >= 400 {
 		var e struct {
-			Error APIError `json:"error"`
+			Error Error `json:"error"`
 		}
 		if json.Unmarshal(respBody, &e) == nil && e.Error.Message != "" {
 			return fmt.Errorf("%s %s: %d %s: %s", method, path, resp.StatusCode, e.Error.Code, e.Error.Message)

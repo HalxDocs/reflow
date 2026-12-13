@@ -338,7 +338,7 @@ func TestDestinationReplacePartitionRequiresColumnInBatch(t *testing.T) {
 }
 
 func TestDestinationContract(t *testing.T) {
-	contracttest.ContractTestDestination(t, func(t *testing.T) contracttest.DestinationFixture {
+	contracttest.RunDestinationContract(t, func(t *testing.T) contracttest.DestinationFixture {
 		d, table := destFixture(t)
 		return contracttest.DestinationFixture{
 			Destination: d,

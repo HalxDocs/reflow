@@ -9,7 +9,7 @@ import (
 )
 
 func TestSourceContract(t *testing.T) {
-	contracttest.ContractTestSource(t, func(_ *testing.T) contracttest.SourceFixture {
+	contracttest.RunSourceContract(t, func(_ *testing.T) contracttest.SourceFixture {
 		records := intRecs(25)
 		expected := make([]string, 0, len(records))
 		for _, rec := range records {
