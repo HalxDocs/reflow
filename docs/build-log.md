@@ -33,8 +33,8 @@ in full.)*
 | 3 | Correctness layer | done + tested (deterministic batch IDs; keyset; checkpoint monotonic + version; idempotent replay; verification; reconciliation; `needs-reconciliation`; dry-run `validate` + `plan`; retry classes; scrubbed errors) |
 | 4 | Temporal | done + tested (workflow; activities; signals; retries; heartbeats; recovery; kill + restart harness + test-suite; versioning documented) |
 | 5 | Operations | done (API + CLI; status; batches; events; checkpoint; audit; metrics + logs; `--output json`; runbooks; diagnosis) |
-| 6 | Packaging | Dockerfile; Docker Compose; Helm chart **renders + lints**; not cluster-applied |
-| 7 | GitOps | Argo CD + Kargo **scaffolds + boundary docs**; not cluster-pipeline-verified |
+| 6 | Packaging | Dockerfile; Docker Compose (**full-stack tested**); Helm chart renders/lints and is **installed + exercised on Kind** (`kind-smoke` CI job); NetworkPolicy/HPA templates render |
+| 7 | GitOps | Argo CD + Kargo **scaffolds + boundary docs**; not cluster-pipeline-verified (image publication itself is CI-gated on tags) |
 | 8 | Ecosystem | Dagster + DynamoDB **documented as optional + interfaces**; not implemented |
 
 ## What is actually verified (commands run + passed)
