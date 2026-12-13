@@ -5,6 +5,11 @@ minor versions may include breaking changes.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
+First public release. See [release notes](docs/releases/v0.1.0.md) for
+highlights and known limitations.
+
 ### Added
 - Enforced `high_water_mark` consistency: `Plan` captures the max key and
   every batch read is bounded by it, so rows inserted after planning are
