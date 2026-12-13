@@ -72,11 +72,15 @@ func run() error {
 		Logger:      logger,
 	}
 
+	conc := cfg.WorkerMaxConcurrentActivities
+	if conc <= 0 {
+		conc = 10 // zero-value Configs (tests, embeddings): apply the default
+	}
 	w := sdkworker.New(temporalClient, cfg.TemporalTaskQueue, sdkworker.Options{
 		// Bounded worker concurrency (REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES);
 		// per-job/per-connector/per-destination limits are enforced inside
 		// connectors + workflow pacing.
-		MaxConcurrentActivityExecutionSize:     cfg.WorkerMaxConcurrentActivities,
+		MaxConcurrentActivityExecutionSize:     conc,
 		MaxConcurrentWorkflowTaskExecutionSize: 5,
 		WorkerStopTimeout:                      30 * time.Second,
 	})

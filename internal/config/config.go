@@ -130,8 +130,11 @@ func (c Config) Validate() error {
 	if c.ProjectID == "" {
 		errs = append(errs, "REFLOW_PROJECT_ID must not be empty")
 	}
-	if c.WorkerMaxConcurrentActivities < 1 || c.WorkerMaxConcurrentActivities > 1000 {
-		errs = append(errs, "REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES must be between 1 and 1000")
+	// 0 means unset (zero-value Config literals); Load supplies the default
+	// and the worker applies it defensively. Negative or huge values are
+	// configuration errors.
+	if c.WorkerMaxConcurrentActivities < 0 || c.WorkerMaxConcurrentActivities > 1000 {
+		errs = append(errs, "REFLOW_WORKER_MAX_CONCURRENT_ACTIVITIES must be between 0 (unset) and 1000")
 	}
 	if c.Env == "production" {
 		if c.APIToken == "" {
