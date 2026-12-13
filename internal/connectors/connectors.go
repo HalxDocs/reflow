@@ -108,6 +108,10 @@ type ReadSpec struct {
 	// (immutable_range | high_water_mark | snapshot). Sources that support
 	// high_water_mark capture Plan.HighWaterKey when it is set.
 	ConsistencyModel string `json:"consistency_model,omitempty"`
+	// HighWaterKey is an INCLUSIVE upper bound captured at plan time (see
+	// Plan.HighWaterKey). Unlike EndKey (exclusive), keys equal to
+	// HighWaterKey are readable. Sources must honor it when set.
+	HighWaterKey *string `json:"high_water_key,omitempty"`
 }
 
 // WriteSpec describes what to write to a destination.
