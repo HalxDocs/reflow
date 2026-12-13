@@ -174,7 +174,7 @@ func (s *Source) Plan(ctx context.Context, spec connectors.ReadSpec) (connectors
 
 	// Check uniqueness of the ordering key from pg_index when possible.
 	var uniqueOK bool
-	err = s.pool.QueryRow(ctx, `
+	_ = s.pool.QueryRow(ctx, `
 		SELECT EXISTS (
 			SELECT 1 FROM pg_index i
 			JOIN pg_class c ON c.oid = i.indrelid
