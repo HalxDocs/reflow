@@ -24,7 +24,10 @@ promote a backfill with a container image.
 - [ ] Image runs as non-root and has CA certificates.
 - [ ] Compose file starts PostgreSQL + Temporal + API + worker locally.
 - [ ] A local end-to-end run reaches a truthful terminal status with the
-      PostgreSQL destination.
+      PostgreSQL destination (`make e2e-postgres`).
+- [ ] Full-stack containers pass (`make e2e-compose`).
+- [ ] Kind cluster smoke passes (`make smoke-kind`; also the CI `kind-smoke`
+      job, which gates tagged releases).
 - [ ] Recovery scenario: kill the worker mid-run, restart, verify checkpoint
       resume and no duplicate rows.
 - [ ] OpenAPI renders and matches the handlers.
