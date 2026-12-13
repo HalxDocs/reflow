@@ -52,14 +52,12 @@ func (r EnvFileResolver) Resolve(_ context.Context, ref string) (string, error) 
 		}
 		return val, nil
 	case "file":
+		// file:///abs/path -> rest="/abs/path"; file://rel -> rest="rel".
+		// Dot-relative references are rejected; absolute and bare paths are
+		// cleaned and checked against AllowedFileRoots below.
 		path := rest
-		// file:///abs/path -> rest="/abs/path"; file://rel -> rest="rel"
-		if strings.HasPrefix(rest, "/") {
-			// absolute path: use as-is
-		} else if strings.HasPrefix(rest, "./") || strings.HasPrefix(rest, "../") {
+		if strings.HasPrefix(rest, "./") || strings.HasPrefix(rest, "../") {
 			return "", fmt.Errorf("file secret reference must be absolute or rooted; got %q", redactRef(ref))
-		} else {
-			path = rest
 		}
 		cleaned := filepath.Clean(path)
 		if len(r.AllowedFileRoots) > 0 {
