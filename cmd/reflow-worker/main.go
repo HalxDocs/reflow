@@ -8,7 +8,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"net/http"
 	"os"
 	"time"
 
@@ -86,8 +88,31 @@ func run() error {
 	})
 	temporalx.Register(w, activities)
 
+	// Prometheus scrape endpoint: batch/record counters live in this
+	// process's registry, so the worker must expose them itself.
+	var metricsServer *http.Server
+	if cfg.MetricsAddr != "" {
+		metricsServer = &http.Server{
+			Addr:              cfg.MetricsAddr,
+			Handler:           observability.Handler(metrics),
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		go func() {
+			if err := metricsServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				logger.Error("metrics server failed", "error", observability.SafeError(err))
+			}
+		}()
+		logger.Info("metrics listening", "addr", cfg.MetricsAddr)
+	}
+
 	logger.Info("worker started", "task_queue", cfg.TemporalTaskQueue, "namespace", cfg.TemporalNamespace)
 	// w.Run blocks until interrupt; it installs SIGINT/SIGTERM handling and
 	// stops claiming new work; in-flight work is allowed to drain.
-	return w.Run(sdkworker.InterruptCh())
+	runErr := w.Run(sdkworker.InterruptCh())
+	if metricsServer != nil {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = metricsServer.Shutdown(shutdownCtx)
+	}
+	return runErr
 }
