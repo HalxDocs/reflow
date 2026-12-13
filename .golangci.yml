@@ -13,6 +13,13 @@ linters:
   disable:
     - exhaustruct
   exclusions:
+    rules:
+      # Test DSNs use obviously-fake passwords (postgres/postgres); flagging
+      # them adds noise without signal. Production code stays fully checked.
+      - path: '_test\.go$'
+        linters:
+          - gosec
+        text: 'G101'
     generated: lax
     presets:
       - comments
@@ -25,6 +32,13 @@ linters:
       - examples$
 formatters:
   exclusions:
+    rules:
+      # Test DSNs use obviously-fake passwords (postgres/postgres); flagging
+      # them adds noise without signal. Production code stays fully checked.
+      - path: '_test\.go$'
+        linters:
+          - gosec
+        text: 'G101'
     generated: lax
     paths:
       - third_party$
